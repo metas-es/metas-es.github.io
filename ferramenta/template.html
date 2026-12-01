@@ -630,7 +630,7 @@ function rankingBrasil(){
   const sigla=g=>String(g||'').replace(/^REGIONAL\s*/,'').trim();
   const regDe=(tipo,n,x)=>{if(x)return x;const g=RD[tipo]&&RD[tipo][n];if(g)return sigla(g);
     if(tipo==='sup'&&D.sups.includes(n))return 'ES';if(tipo==='vend'&&D.vends.includes(n))return 'ES';return ''};
-  const etq=g=>g?`<span class="rg ${g==='ES'?'es':''}">${esc(g)}</span> `:'';
+  const etq=g=>g==='ES'?'<span class="rg es">ES</span> ':''; // só o ES ganha etiqueta (pedido do Alex)
   const tabela=(tit,lista,fn,corte,eu,tipo)=>{
     const L=lista.map(([n,b,x],i)=>{const a=fn(n);return {n,b,x,pos0:i+1,add:a,tot:b+(a||0)}});
     L.sort((a,b)=>b.tot-a.tot||a.pos0-b.pos0);
