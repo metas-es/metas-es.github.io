@@ -621,8 +621,9 @@ function pontosLinhas(rows){ // pontos do mês para um conjunto de linhas, pela 
 function rankingBrasil(){
   const RANK=D.rank;if(!D.vends||!RANK)return '';
   const mes=MESX[MES_CP-1];
-  const ptsSup=n=>{const i=D.sups.indexOf(n);return i<0?null:pontosLinhas(D.d.filter(r=>r[SUPV]===i))};
-  const ptsVend=n=>{const i=D.vends.indexOf(n);return i<0?null:pontosLinhas(D.d.filter(r=>r[VEND]===i))};
+  const RM=RANK.mes&&RANK.mes.mes===MES_CP?RANK.mes:null; // pontos do mês do Brasil inteiro (calculados no build)
+  const ptsSup=n=>{if(RM&&RM.sup[n]!=null)return RM.sup[n];const i=D.sups.indexOf(n);return i<0?null:pontosLinhas(D.d.filter(r=>r[SUPV]===i))};
+  const ptsVend=n=>{if(RM&&RM.vend[n]!=null)return RM.vend[n];const i=D.vends.indexOf(n);return i<0?null:pontosLinhas(D.d.filter(r=>r[VEND]===i))};
   const tabela=(tit,lista,fn,corte,eu,extra)=>{
     const L=lista.map(([n,b,x],i)=>{const a=fn(n);return {n,b,x,pos0:i+1,add:a,tot:b+(a||0)}});
     L.sort((a,b)=>b.tot-a.tot||a.pos0-b.pos0);
@@ -635,10 +636,10 @@ function rankingBrasil(){
       return `<tr class="${cls}"><td>${pos}º ${seta}</td><td>${esc(o.n)}${falta}</td>${extra?`<td class="vm">${esc(o.x||'')}</td>`:''}<td>${fmt(o.b)}</td><td>${o.add==null?'<small>aguarda</small>':'+'+o.add}</td><td><b>${fmt(o.tot)}</b></td></tr>`+(corte&&pos===corte?`<tr class="corte"><td colspan="${extra?6:5}">— linha do prêmio —</td></tr>`:'')}).join('')}</table></div>`};
   const eu=USER.replace(/ \(.*\)$/,'');
   return `<div class="fam rankhd"><div class="hd"><b>📊 Ranking Brasil · Campanha Anual</b><span class="st warn">TESTE</span></div>
-    <div class="fxsub">Base: ranking da empresa de <b>${esc(RANK.ref)}</b>. Quem é do ES ganha os pontos de <b>${mes}</b> calculados pelo relatório de ${META.data} (se o mês fechasse hoje). As outras regionais só mudam quando chegar um ranking novo — então é uma <b>prévia</b>. ▲▼ = posições que subiu ou desceu em relação à base.</div></div>`
+    <div class="fxsub">Base: ranking da empresa de <b>${esc(RANK.ref)}</b>. ${RM?`Todos ganham os pontos de <b>${mes}</b> estimados pelo relatório de ${META.data} (Brasil inteiro, se o mês fechasse hoje)`:`Quem é do ES ganha os pontos de <b>${mes}</b> calculados pelo relatório de ${META.data} (se o mês fechasse hoje); as outras regionais entram a partir da próxima atualização`}. É uma <b>estimativa</b>: a conta da empresa usa metas próprias da campanha e pode dar diferente. ▲▼ = posições que subiu ou desceu em relação à base.</div></div>`
    +tabela('🏅 Supervisores',RANK.sup,ptsSup,RANK.corte.sup,eu)
    +tabela('🏅 Vendedores (top 20 divulgado)',RANK.vend,ptsVend,RANK.corte.vend,eu,true)
-   +tabela('🏢 Regionais',RANK.reg,n=>n==='REGIONAL ES'?pontosLinhas(D.d):null,0,'REGIONAL ES')
+   +tabela('🏢 Regionais',RANK.reg,n=>RM&&RM.reg[n]!=null?RM.reg[n]:n==='REGIONAL ES'?pontosLinhas(D.d):null,0,'REGIONAL ES')
    +tabela('🏅 Coordenadores',RANK.coord,()=>null,1,'');
 }
 function caixasDe(o){ // caixas que faltam em cada produto do pilar (meta em caixas do relatório, só o faturado)

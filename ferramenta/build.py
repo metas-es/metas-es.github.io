@@ -85,8 +85,49 @@ def cod_loja(v):
         return txt(v, '?')
 
 
+# ---- Campanha Anual: pilares do mês (mesma regra do template; regras em claude/campanha-anual-2026.md) ----
+import datetime
+_d = datetime.date(int(DATA_REL[6:]), int(DATA_REL[3:5]), int(DATA_REL[:2])) - datetime.timedelta(days=1)
+MES_CP = _d.month   # mês do faturado no relatório
+POTES = {'MANTEIGA', 'REQUEIJÃO', 'CREAM CHEESE', 'CREMES DE QUEIJO', 'COTTAGE'}
+APERITIVOS = {'PROVOLONE', 'COALHO', 'MINAS MEIA-CURA (VAREJO)', 'MINAS PADRAO'}
+
+
+def pilares_de(cat, sku):
+    ks = []
+    if cat in POTES:
+        ks.append('pot')
+    if cat == 'QUEIJOS FATIADOS':
+        ks.append('fat')
+    if cat == 'IOGURTE' and (7 <= MES_CP <= 9 or re.search(r'NATURAL|TRIPLO ZERO|WHEY', sku)):
+        ks.append('iog')
+    if MES_CP <= 3:
+        var = cat == 'BEBIDA WHEY'
+    elif 7 <= MES_CP <= 9:
+        var = cat == 'BEBIDA WHEY' or (cat == 'IOGURTE' and 'WHEY' in sku)
+    else:
+        var = cat in APERITIVOS
+    if var:
+        ks.append('var')
+    return ks
+
+
+PTS = {'pot': 30, 'fat': 30, 'iog': 30, 'var': 10}
+camp = {'sup': {}, 'vend': {}, 'reg': {}}   # nome -> pilar -> [meta R$, venda líquida R$], Brasil inteiro
+
 rows = []
 for r in it:
+    if RANK_PATH:
+        _ks = pilares_de(txt(r[ix['CATEGORIA']]), str(r[ix['SKU']] or '').upper())
+        if _ks:
+            g = lambda c: num(r[ix[c]])
+            _m = g('META R$')
+            _l = g('VENDA R$') - g('DEV R$') - g('DEV SAC R$') - g('TROCA R$') - g('TROCA SAC R$')
+            for _t, _n in (('sup', txt(r[ix['SUPERVISÃO']])), ('vend', txt(r[ix['VENDEDOR']])), ('reg', txt(r[ix['REGIONAL']]))):
+                for _k in _ks:
+                    _a = camp[_t].setdefault(_n, {}).setdefault(_k, [0.0, 0.0])
+                    _a[0] += _m
+                    _a[1] += _l
     if txt(r[ix['REGIONAL']], '') != REGIONAL:
         continue
     g = lambda c: num(r[ix[c]])
@@ -197,7 +238,16 @@ blobs = {v: enc(pack([x for x in rows if x['v'] == v], [x for x in hist if x['v'
 RANK = json.load(open(RANK_PATH, encoding='utf-8')) if RANK_PATH else None
 _pa = pack(rows, hist, True)
 if RANK:
+    def _pts(d):
+        t = 0
+        for k, (m, l) in d.items():
+            if m > 0:
+                p = l / m
+                t += PTS[k] if p >= 1 else (PTS[k] / 2 if p >= .9 else 0)
+        return t
+    RANK['mes'] = {'mes': MES_CP, **{t: {n: _pts(d) for n, d in camp[t].items()} for t in camp}}
     _pa['rank'] = RANK
+    print(f'    campanha {MES_CP:02d}: pontos do mês calculados para {len(camp["sup"])} supervisores e {len(camp["vend"])} vendedores (Brasil)')
 blobs['ALEX PORTES (supervisor)'] = enc(_pa, pins['ALEX PORTES'])
 blobs['MARCELO FIALHO (gerente)'] = enc(pack(rows, hist, True), pins['MARCELO FIALHO'])
 for sp in SUPS_ACESSO:
