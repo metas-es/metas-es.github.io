@@ -201,7 +201,13 @@ for i, (nome, b) in enumerate(blobs.items()):
     files[nome] = f'dados/d{i:02d}.json'
     json.dump(b, open(os.path.join(ddir, f'd{i:02d}.json'), 'w'))
 ordem = sorted(blobs, key=lambda n: (('(' in n), n))   # vendedores primeiro, depois gestão
-meta_pub = dict(data=DATA_REL, dia=dia, dias=dias, iter=ITER, nomes=ordem, files=files, ver=secrets.token_hex(4))
+# supervisão de cada vendedor (o painel usa para o calendário de fechamento: Grande Vitória seg/qui, interior qui)
+_vs = {}
+for x in rows:
+    _vs.setdefault(x['v'], {}).setdefault(x['sup'], 0)
+    _vs[x['v']][x['sup']] += x['val'][0] + 1e-9
+vsup = {v: max(c, key=c.get) for v, c in _vs.items() if v in vendedores}
+meta_pub = dict(data=DATA_REL, dia=dia, dias=dias, iter=ITER, nomes=ordem, files=files, ver=secrets.token_hex(4), vsup=vsup)
 html = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
 if '/*__META__*/null' not in html:
     sys.exit('ERRO: template.html sem o marcador de dados')

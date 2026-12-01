@@ -35,6 +35,8 @@ button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.
 .kpi span{font-size:11px;color:var(--mut)}
 .kpi.falta b{color:var(--bad)}
 .ritmo{font-size:12.5px;color:var(--mut);margin:2px 2px 10px}
+.fech{font-size:13.5px;line-height:1.6;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px}
+body.desk #vVal .fech{grid-column:1/-1}
 .prod{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .prod.ok{border-left-color:var(--ok)}.prod.warn{border-left-color:var(--warn)}.prod.bad{border-left-color:var(--bad)}
 .prod .n{font-weight:600;font-size:14px;line-height:1.25}
@@ -196,7 +198,7 @@ body.apres #apresCtl{display:flex}
  </details>
 </footer>
 <script>
-const META={"data": "30/11/2026", "dia": 29, "dias": 30, "iter": 250000, "nomes": ["ANDRE COQUI", "ANTONIO BORG", "BIANCA CYNTH", "BRENDA SOUZA", "CARLOS LACER", "EDSAN MARA", "ELIEZER FRAG", "IARA ALICE", "IGOR ZAMPIRO", "IRINEU COUTI", "JADSON RAMOS", "JOAO LACERDA", "JONATAS IZID", "JULIANO", "JUNIOR PAULO", "KETELLIN M", "LEONARDO JUN", "LUIZ SAMORA", "MAICON LUZZI", "MARIA APAREC", "MOYSES CARVA", "SERGIO MEND", "SILVIA H SAN", "SILVIA MARTI", "VITOR ARAUJO", "ALEX PORTES (supervisor)", "BIANCA RICCI (supervisor)", "LEONARDO JUNCA (supervisor)", "MARCELO FIALHO (gerente)", "MOYSES BADARO (supervisor)"], "files": {"ANDRE COQUI": "dados/d00.json", "ANTONIO BORG": "dados/d01.json", "BIANCA CYNTH": "dados/d02.json", "BRENDA SOUZA": "dados/d03.json", "CARLOS LACER": "dados/d04.json", "EDSAN MARA": "dados/d05.json", "ELIEZER FRAG": "dados/d06.json", "IARA ALICE": "dados/d07.json", "IGOR ZAMPIRO": "dados/d08.json", "IRINEU COUTI": "dados/d09.json", "JADSON RAMOS": "dados/d10.json", "JOAO LACERDA": "dados/d11.json", "JONATAS IZID": "dados/d12.json", "JULIANO": "dados/d13.json", "JUNIOR PAULO": "dados/d14.json", "KETELLIN M": "dados/d15.json", "LEONARDO JUN": "dados/d16.json", "LUIZ SAMORA": "dados/d17.json", "MAICON LUZZI": "dados/d18.json", "MARIA APAREC": "dados/d19.json", "MOYSES CARVA": "dados/d20.json", "SERGIO MEND": "dados/d21.json", "SILVIA H SAN": "dados/d22.json", "SILVIA MARTI": "dados/d23.json", "VITOR ARAUJO": "dados/d24.json", "ALEX PORTES (supervisor)": "dados/d25.json", "MARCELO FIALHO (gerente)": "dados/d26.json", "BIANCA RICCI (supervisor)": "dados/d27.json", "LEONARDO JUNCA (supervisor)": "dados/d28.json", "MOYSES BADARO (supervisor)": "dados/d29.json"}, "ver": "d47cc3f1"};
+const META={"data": "30/11/2026", "dia": 29, "dias": 30, "iter": 250000, "nomes": ["ANDRE COQUI", "ANTONIO BORG", "BIANCA CYNTH", "BRENDA SOUZA", "CARLOS LACER", "EDSAN MARA", "ELIEZER FRAG", "IARA ALICE", "IGOR ZAMPIRO", "IRINEU COUTI", "JADSON RAMOS", "JOAO LACERDA", "JONATAS IZID", "JULIANO", "JUNIOR PAULO", "KETELLIN M", "LEONARDO JUN", "LUIZ SAMORA", "MAICON LUZZI", "MARIA APAREC", "MOYSES CARVA", "SERGIO MEND", "SILVIA H SAN", "SILVIA MARTI", "VITOR ARAUJO", "ALEX PORTES (supervisor)", "BIANCA RICCI (supervisor)", "LEONARDO JUNCA (supervisor)", "MARCELO FIALHO (gerente)", "MOYSES BADARO (supervisor)"], "files": {"ANDRE COQUI": "dados/d00.json", "ANTONIO BORG": "dados/d01.json", "BIANCA CYNTH": "dados/d02.json", "BRENDA SOUZA": "dados/d03.json", "CARLOS LACER": "dados/d04.json", "EDSAN MARA": "dados/d05.json", "ELIEZER FRAG": "dados/d06.json", "IARA ALICE": "dados/d07.json", "IGOR ZAMPIRO": "dados/d08.json", "IRINEU COUTI": "dados/d09.json", "JADSON RAMOS": "dados/d10.json", "JOAO LACERDA": "dados/d11.json", "JONATAS IZID": "dados/d12.json", "JULIANO": "dados/d13.json", "JUNIOR PAULO": "dados/d14.json", "KETELLIN M": "dados/d15.json", "LEONARDO JUN": "dados/d16.json", "LUIZ SAMORA": "dados/d17.json", "MAICON LUZZI": "dados/d18.json", "MARIA APAREC": "dados/d19.json", "MOYSES CARVA": "dados/d20.json", "SERGIO MEND": "dados/d21.json", "SILVIA H SAN": "dados/d22.json", "SILVIA MARTI": "dados/d23.json", "VITOR ARAUJO": "dados/d24.json", "ALEX PORTES (supervisor)": "dados/d25.json", "MARCELO FIALHO (gerente)": "dados/d26.json", "BIANCA RICCI (supervisor)": "dados/d27.json", "LEONARDO JUNCA (supervisor)": "dados/d28.json", "MOYSES BADARO (supervisor)": "dados/d29.json"}, "ver": "d47cc3f1", "vsup": {"ALEX PORTES (CDs / carga fechada)": "ALEX PORTES", "ANDRE COQUI": "MOYSES BADARO", "ANTONIO BORG": "MOYSES BADARO", "BIANCA CYNTH": "BIANCA RICCI", "BRENDA SOUZA": "ALEX PORTES", "CARLOS LACER": "BIANCA RICCI", "EDSAN MARA": "BIANCA RICCI", "ELIEZER FRAG": "LEONARDO JUNCA", "IARA ALICE": "ALEX PORTES", "IGOR ZAMPIRO": "MOYSES BADARO", "IRINEU COUTI": "BIANCA RICCI", "JADSON RAMOS": "ALEX PORTES", "JOAO LACERDA": "MOYSES BADARO", "JONATAS IZID": "BIANCA RICCI", "JULIANO": "LEONARDO JUNCA", "JUNIOR PAULO": "BIANCA RICCI", "KETELLIN M": "BIANCA RICCI", "LEONARDO JUN": "LEONARDO JUNCA", "LUIZ SAMORA": "BIANCA RICCI", "MAICON LUZZI": "MOYSES BADARO", "MARIA APAREC": "LEONARDO JUNCA", "MOYSES CARVA": "MOYSES BADARO", "SERGIO MEND": "LEONARDO JUNCA", "SILVIA H SAN": "ALEX PORTES", "SILVIA MARTI": "ALEX PORTES", "VITOR ARAUJO": "BIANCA RICCI"}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -205,7 +207,34 @@ const up=n=>Math.max(0,Math.ceil(n-1e-9))||0;
 const brl=n=>(n<0?'-':'')+'R$ '+Math.round(Math.abs(n)).toLocaleString('pt-BR');
 const kg=n=>Math.round(n).toLocaleString('pt-BR');
 const pc=n=>(n*100).toFixed(1).replace('.',',')+'%';
-const IDEAL=META.dias?META.dia/META.dias:0;
+const IDEAL0=META.dias?META.dia/META.dias:0;
+let IDEAL=IDEAL0,USER='';
+// ---- calendário de fechamento de pedido: Grande Vitória seg e qui; interior só qui. Fatura no dia seguinte (feriado também). ----
+// Só conta para o mês o fechamento que fatura dentro do mês. O relatório traz o faturado até o dia anterior à data dele.
+const CAL_SUP={'ALEX PORTES':'gv','BIANCA RICCI':'gv','LEONARDO JUNCA':'int','MOYSES BADARO':'int'};
+const CAL_DIAS={gv:[1,4],int:[4]},CAL_NOME={gv:'Grande Vitória',int:'Interior'},CAL_DTXT={gv:'seg e qui',int:'qui'};
+const DSEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const FECH=(()=>{try{const [dd,mm,aa]=META.data.split('/').map(Number);const fatAte=new Date(aa,mm-1,dd-1);
+  let ano=aa,mes=mm;if(dd===1){ano=fatAte.getFullYear();mes=fatAte.getMonth()+1}
+  const ult=new Date(ano,mes,0).getDate(),o={};
+  for(const c of ['gv','int']){const fs=[];for(let d=1;d<ult;d++){const dt=new Date(ano,mes-1,d);if(CAL_DIAS[c].includes(dt.getDay()))fs.push(dt)}
+    const feitos=fs.filter(dt=>new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1)<=fatAte).length;
+    o[c]={total:fs.length,feitos,restam:fs.length-feitos,prox:fs[feitos]||null,frac:fs.length?feitos/fs.length:IDEAL0}}
+  return o}catch(e){return null}})();
+const calRow=r=>(D&&D.sups&&r[SUPV]!=null)?(CAL_SUP[D.sups[r[SUPV]]]||'gv'):(CAL_SUP[(META.vsup&&META.vsup[USER])||USER.replace(/ \(.*\)$/,'')]||'gv');
+function idealDe(rs,ix){ // ritmo ideal = fechamentos já faturados ÷ fechamentos do mês, ponderado pela meta de cada calendário
+  if(!FECH)return IDEAL0;let m=0,w=0;for(const r of rs){const v=r[ix];if(!v)continue;m+=v;w+=v*FECH[calRow(r)].frac}return m?w/m:IDEAL0}
+function fechTxt(rs,ixMeta,liq,un){ // linha dos fechamentos: quantos foram, próximo e quanto por fechamento
+  if(!FECH)return '';const g={};
+  for(const r of rs){const c=calRow(r),o=g[c]||(g[c]={m:0,l:0});o.m+=r[ixMeta];o.l+=liq(r)}
+  const cs=Object.keys(g).filter(c=>g[c].m).sort();if(!cs.length)return '';
+  const dt=d=>`${DSEM[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+  const partes=cs.map(c=>{const f=FECH[c],o=g[c],nome=cs.length>1?`<b>${CAL_NOME[c]}</b> `:'';
+    if(!f.restam)return `${nome}${f.feitos} de ${f.total} fechamentos (${CAL_DTXT[c]}) · <b>pedidos do mês encerrados</b> (o que estiver em carteira já não conta para este mês)`;
+    const falta=Math.max(0,o.m-o.l),med=f.feitos?o.l/f.feitos:0;
+    return `${nome}${f.feitos} de ${f.total} fechamentos (${CAL_DTXT[c]}) · próximo: <b>${dt(f.prox)}</b> · restam <b>${f.restam}</b>`
+      +(falta?` · para 100%: <b>${un(falta/f.restam)}</b> por fechamento${med?` (média até agora: ${un(med)})`:''}`:' · meta batida ✅')});
+  return `<div class="fech">📅 ${partes.join('<br>📅 ')}</div>`}
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const SUB=`Relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
 // colunas de cada linha de dados (ver build.py)
@@ -315,7 +344,7 @@ async function entrar(auto){
   if($('lembrar').checked)LS.set('pm_pin',JSON.stringify({nome,pin:senha}));else LS.del('pm_pin');
   $('err').textContent='';$('pin').value='';
   $('login').classList.add('hide');$('app').classList.remove('hide');$('sair').classList.remove('hide');
-  $('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
+  USER=nome;$('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
   prepHist();montar();
 }
 $('entrar').onclick=()=>entrar(false);
@@ -376,18 +405,19 @@ function render(){if(!D)return;if(ABA==='val')valores();else if(ABA==='tr')troca
 const faltaCx=(m,v)=>Math.max(0,up(m)-Math.round(v)); // carteira NÃO abate: só conta o que faturou
 function resumo(rs,buscando){
   const el=$('resumo'),m=new Map();
-  for(const r of rs){const k=D.redes[r[LOJA]];const o=m.get(k)||{m:0,v:0,c:0,l:new Set()};o.m+=r[MCX];o.v+=r[VCX];o.c+=r[CCX];o.l.add(r[LOJA]);m.set(k,o)}
+  for(const r of rs){const k=D.redes[r[LOJA]];const o=m.get(k)||{m:0,v:0,c:0,w:0,l:new Set()};o.m+=r[MCX];o.v+=r[VCX];o.c+=r[CCX];o.w+=r[MCX]*(FECH?FECH[calRow(r)].frac:IDEAL0);o.l.add(r[LOJA]);m.set(k,o)}
   const ls=[...m.entries()].sort((a,b)=>b[1].m-a[1].m);
   if(buscando||!ls.length||(ls.length<2&&$('fLoja').value!=='')){el.classList.add('hide');return}
   el.classList.remove('hide');
   const T={m:0,v:0,c:0};
-  const linha=(n,o,cls='')=>{const p=o.m?o.v/o.m:1;return `<tr class="${cls}"><td>${n}</td><td>${fmt(up(o.m))}</td><td>${fmt(o.v)}</td><td class="sec2">${fmt(o.c)}</td><td>${fmt(faltaCx(o.m,o.v))}</td><td><span class="pill" style="background:${farol(p)}">${(p*100).toFixed(0)}%</span></td></tr>`};
+  const linha=(n,o,cls='')=>{const p=o.m?o.v/o.m:1,id=o.w&&o.m?o.w/o.m:IDEAL,fc=id?(p/id>=1?'ok':p/id>=.8?'warn':'bad'):'ok';return `<tr class="${cls}"><td>${n}</td><td>${fmt(up(o.m))}</td><td>${fmt(o.v)}</td><td class="sec2">${fmt(o.c)}</td><td>${fmt(faltaCx(o.m,o.v))}</td><td><span class="pill" style="background:var(--${fc})">${(p*100).toFixed(0)}%</span></td></tr>`};
   const body=ls.map(([n,o])=>{T.m+=o.m;T.v+=o.v;T.c+=o.c;return linha(esc(n)+` <span style="color:var(--mut);font-size:11px">(${o.l.size})</span>`,o)}).join('');
   el.innerHTML=`<h2>Resumo por rede <span style="font-weight:400;color:var(--mut);font-size:12px">· em caixas (cx)</span></h2><table class="redes"><tr><th>Rede (lojas)</th><th>Meta</th><th>Fatur.</th><th>Cart.</th><th>Falta</th><th>%</th></tr>${body}${ls.length>1?linha('Total',T,'tot'):''}</table>`;
 }
 function caixas(){
   const q=palavras(),umaLoja=$('fLoja').value!=='';
   const rs=filtradas().filter(r=>r[MCX]||r[VCX]||r[CCX]); // linhas só com R$ (sem caixa) não viram cartão vazio
+  IDEAL=idealDe(rs,MCX);
   resumo(rs,q.length>0);
   const by=new Map();
   for(const r of rs){const k=r[SKU];const o=by.get(k)||{k,cat:r[CAT],m:0,v:0,c:0,l:new Set()};o.m+=r[MCX];o.v+=r[VCX];o.c+=r[CCX];o.l.add(r[LOJA]);by.set(k,o)}
@@ -397,7 +427,7 @@ function caixas(){
   ps.forEach(p=>{p.meta=up(p.m);p.falta=faltaCx(p.m,p.v);p.pct=p.meta?p.v/p.meta:1;p.pcc=p.meta?(p.v+p.c)/p.meta:1;M+=p.m;V+=p.v;C+=p.c});
   ps.sort((a,b)=>b.falta-a.falta||(b.meta===0)-(a.meta===0)||b.c-a.c||alfa(D.skus[a.k],D.skus[b.k]));
   $('kMeta').textContent=fmt(up(M));$('kVenda').textContent=fmt(V);$('kCart').textContent=fmt(C);$('kFalta').textContent=fmt(faltaCx(M,V));
-  $('ritmo').innerHTML=`Atingido (faturado): <b>${pc(M?V/M:0)}</b> · com a carteira chegaria a <b>${pc(M?(V+C)/M:0)}</b> · ritmo ideal hoje: <b>${pc(IDEAL)}</b> · ideal até agora: <b>${fmt(M*IDEAL)} cx</b>`;
+  $('ritmo').innerHTML=`Atingido (faturado): <b>${pc(M?V/M:0)}</b> · com a carteira chegaria a <b>${pc(M?(V+C)/M:0)}</b> · ritmo ideal hoje: <b>${pc(IDEAL)}</b> · ideal até agora: <b>${fmt(up(M)*IDEAL)} cx</b>`+fechTxt(rs,MCX,r=>r[VCX],x=>fmt(Math.ceil(x))+' cx');
   if(!ps.length){$('lista').innerHTML=`<div class="empty">${q.length?'Nenhum produto encontrado para essa busca.':'Nenhum produto com meta nesse filtro.'}</div>`;return}
   $('lista').innerHTML=ps.map(p=>{
     const sm=p.meta===0,cls=sm?'sm':farolCls(p.pct),c=cod(p.k);
@@ -434,6 +464,7 @@ function faixas(rs){
 const ORD=['MIX','UHT LITRO','IOGURTE','MUSSARELA','LEITE EM PO','BEBIDA LÁCTEA'];
 function valores(){
   const rs=filtradas();
+  IDEAL=idealDe(rs,MR);
   const m=new Map(),z=()=>({mr:0,vr:0,dr:0,tr:0,cr:0,mk:0,vk:0,dk:0,ck:0}),T=z();
   for(const r of rs){const k=D.fams[r[FAM]];const o=m.get(k)||z();
     for(const x of [o,T]){x.mr+=r[MR];x.vr+=r[VR];x.dr+=r[DR];x.tr+=r[TR]+r[TSAC];x.cr+=r[CR];x.mk+=r[MK];x.vk+=r[VK];x.dk+=r[DK];x.ck+=r[CK]}
@@ -449,7 +480,7 @@ function valores(){
      <div><b style="color:${farol(ak)}">${pc(ak)}</b>% Atingido</div><div><b>${kg(o.ck)}</b>Carteira</div><div><b>${pc(fk)}</b>% com carteira</div></div>
     <div class="troca">Com a carteira (R$) chegaria a <b>${pc(fr)}</b> · Troca total: <b>${brl(o.tr)}</b> · Devolução: <b>${brl(o.dr)}</b></div></div>`};
   const fams=[...m.keys()].sort((a,b)=>{const i=ORD.indexOf(a),j=ORD.indexOf(b);return (i<0?99:i)-(j<0?99:j)||alfa(a,b)});
-  $('vVal').innerHTML=rs.length?`<div class="ritmo">Ritmo ideal hoje: <b>${pc(IDEAL)}</b> (dia ${META.dia} de ${META.dias}) · venda líquida = venda − devolução − troca · a carteira não conta para a meta</div>`+faixas(rs)+card('TOTAL GERAL',T,true)+fams.map(f=>card(f,m.get(f))).join(''):'<div class="empty">Sem dados nesse filtro.</div>';
+  $('vVal').innerHTML=rs.length?`<div class="ritmo">Ritmo ideal hoje: <b>${pc(IDEAL)}</b> (pelos fechamentos de pedido) · venda líquida = venda − devolução − troca · a carteira não conta para a meta</div>`+fechTxt(rs,MR,r=>r[VR]-r[DR]-r[TR]-r[TSAC],brl)+faixas(rs)+card('TOTAL GERAL',T,true)+fams.map(f=>card(f,m.get(f))).join(''):'<div class="empty">Sem dados nesse filtro.</div>';
 }
 
 // ---- aba Trocas (troca SAC não entra; filtro de família; padrão = MIX + IOGURTE, que vale para a meta) ----
