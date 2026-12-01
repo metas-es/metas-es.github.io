@@ -633,13 +633,13 @@ function rankingBrasil(){
     ${L.map((o,i)=>{const pos=i+1,d=o.pos0-pos,seta=d>0?`<span class="sb">▲${d}</span>`:d<0?`<span class="ds">▼${-d}</span>`:'<span class="ig">=</span>';
       const cls=(corte&&pos<=corte?'premio ':'')+(eu&&o.n===eu?'eu':'');
       const falta=corte&&pos>corte?`<br><small>faltam ${linhaCorte-o.tot+1} pts p/ o ${corte}º</small>`:'';
-      return `<tr class="${cls}"><td>${pos}º ${seta}</td><td>${esc(o.n)}${falta}</td>${extra?`<td class="vm">${esc(o.x||'')}</td>`:''}<td>${fmt(o.b)}</td><td>${o.add==null?'<small>aguarda</small>':'+'+o.add}</td><td><b>${fmt(o.tot)}</b></td></tr>`+(corte&&pos===corte?`<tr class="corte"><td colspan="${extra?6:5}">— linha do prêmio —</td></tr>`:'')}).join('')}</table></div>`};
+      return `<tr class="${cls}"><td>${pos}º ${seta}</td><td>${esc(o.n)}${o.n==='REGIONAL ES'?' <small>· Marcelo Fialho</small>':''}${falta}</td>${extra?`<td class="vm">${esc(o.x||'')}</td>`:''}<td>${fmt(o.b)}</td><td>${o.add==null?'<small>aguarda</small>':'+'+o.add}</td><td><b>${fmt(o.tot)}</b></td></tr>`+(corte&&pos===corte?`<tr class="corte"><td colspan="${extra?6:5}">— linha do prêmio —</td></tr>`:'')}).join('')}</table></div>`};
   const eu=USER.replace(/ \(.*\)$/,'');
   return `<div class="fam rankhd"><div class="hd"><b>📊 Ranking Brasil · Campanha Anual</b><span class="st warn">TESTE</span></div>
     <div class="fxsub">Base: ranking da empresa de <b>${esc(RANK.ref)}</b>. ${RM?`Todos ganham os pontos de <b>${mes}</b> estimados pelo relatório de ${META.data} (Brasil inteiro, se o mês fechasse hoje)`:`Quem é do ES ganha os pontos de <b>${mes}</b> calculados pelo relatório de ${META.data} (se o mês fechasse hoje); as outras regionais entram a partir da próxima atualização`}. É uma <b>estimativa</b>: a conta da empresa usa metas próprias da campanha e pode dar diferente. ▲▼ = posições que subiu ou desceu em relação à base.</div></div>`
    +tabela('🏅 Supervisores',RANK.sup,ptsSup,RANK.corte.sup,eu)
    +tabela('🏅 Vendedores (top 20 divulgado)',RANK.vend,ptsVend,RANK.corte.vend,eu,true)
-   +tabela('🏢 Regionais',RANK.reg,n=>RM&&RM.reg[n]!=null?RM.reg[n]:n==='REGIONAL ES'?pontosLinhas(D.d):null,0,'REGIONAL ES')
+   +tabela('🏅 Gerentes (pontos da regional)',RANK.reg,n=>RM&&RM.reg[n]!=null?RM.reg[n]:n==='REGIONAL ES'?pontosLinhas(D.d):null,1,'REGIONAL ES')
    +tabela('🏅 Coordenadores',RANK.coord,()=>null,1,'');
 }
 function caixasDe(o){ // caixas que faltam em cada produto do pilar (meta em caixas do relatório, só o faturado)
