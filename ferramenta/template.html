@@ -61,7 +61,7 @@ body.desk #vVal .fech{grid-column:1/-1}
 .tabs button.on{background:var(--pri);color:#fff}
 .fam{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .fam.tot{border:2px solid var(--pri)}
-.fam .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.fam .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px}
 .fam .hd b{font-size:15px}
 .sect{font-size:11px;font-weight:700;color:var(--pri);margin:8px 0 4px;letter-spacing:.3px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px}
@@ -190,7 +190,7 @@ body.desk .fcorpo .loja,body.desk .fcorpo #buscaWrap{grid-column:span 2}
 .vend .pill{min-width:64px}
 .vend td.trc.ok{color:var(--ok)}.vend td.trc.warn{color:var(--warn)}.vend td.trc.bad{color:var(--bad)}
 .vend tr.tot td{font-weight:700}
-.vendcard{overflow-x:auto}
+.vendcard{overflow-x:auto;max-width:100%}
 #bMenu{display:none}
 @media(max-width:760px){
  .redes .sec2{display:none}
@@ -214,7 +214,9 @@ body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcar
 .fdet summary{list-style:none;cursor:pointer}.fdet summary::-webkit-details-marker{display:none}
 .fdet[open]{background:color-mix(in srgb,var(--pri) 5%,transparent)}
 .fsku{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 2px;border-top:1px dashed var(--line)}
-.fsku small{color:var(--mut)}.fsku span:last-child{white-space:nowrap;color:var(--mut)}
+.fsku small{color:var(--mut)}.fsku span:last-child{white-space:nowrap;color:var(--mut);text-align:right}
+.fsku b.ok{color:var(--ok)}.fsku b.warn{color:var(--warn)}.fsku b.bad{color:var(--bad)}.fsku b{color:var(--ink)}
+.cxf{font-size:14px;margin-top:8px}
 .foco .fxsub,.placar .fxsub{font-size:12.5px;color:var(--mut);margin:2px 0 8px}
 .leg em{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 </style>
@@ -598,11 +600,22 @@ const PILARES=[
 ];
 const regua=p=>p>=1?'ok':p>=.9?'warn':'bad';
 const ptsDe=(p,pts)=>p>=1?pts:p>=.9?pts/2:0;
+
+function caixasDe(o){ // caixas que faltam em cada produto do pilar (meta em caixas do relatório, só o faturado)
+  const ls=[...o.sk].map(([k,s])=>{const m=up(s.m);return {k,m,v:Math.round(s.v),c:Math.round(s.c),f:Math.max(0,m-Math.round(s.v))}}).filter(x=>x.m||x.v);
+  if(!ls.length)return '';
+  ls.sort((a,b)=>b.f-a.f||b.m-a.m);
+  const tf=ls.reduce((a,x)=>a+x.f,0),nf=ls.filter(x=>x.f).length;
+  return `<div class="cxf">📦 <b>${tf?fmt(tf)+' cx':'nenhuma caixa'}</b> ${tf?`faltando em ${nf} produto${nf>1?'s':''}`:'faltando — todos os produtos bateram a meta em caixas'}</div>
+  <details class="det"><summary>Ver caixas por produto (${ls.length})</summary>
+  ${ls.map(x=>{const p=x.m?x.v/x.m:1,c=x.m?regua(p):'nd';return `<div class="fsku"><span>${esc(D.skus[x.k])}<small> · cód. ${esc(cod(x.k))}</small></span><span><b class="${x.f?c:'ok'}">${x.m?(x.f?'faltam '+fmt(x.f)+' cx':'✔ batido'):'sem meta'}</b><br><small>${fmt(x.v)} de ${fmt(x.m)} cx${x.c?' · '+fmt(x.c)+' em carteira':''}</small></span></div>`}).join('')}</details>`;
+}
 function campanha(){
   const rs=filtradas(),liq=r=>r[VR]-r[DR]-r[TR]-r[TSAC];
   const pilDe=r=>{const c=D.cats[r[CAT]],s=D.skus[r[SKU]];return PILARES.filter(P=>P.f&&P.f(c,s)).map(P=>P.k)};
-  const P={};PILARES.forEach(x=>P[x.k]={m:0,l:0});
-  for(const r of rs)for(const k of pilDe(r)){P[k].m+=r[MR];P[k].l+=liq(r)}
+  const P={};PILARES.forEach(x=>P[x.k]={m:0,l:0,sk:new Map()});
+  for(const r of rs)for(const k of pilDe(r)){const o=P[k];o.m+=r[MR];o.l+=liq(r);
+    if(r[MCX]||r[VCX]||r[CCX]){const s=o.sk.get(r[SKU])||{m:0,v:0,c:0};s.m+=r[MCX];s.v+=r[VCX];s.c+=r[CCX];o.sk.set(r[SKU],s)}}
   let tot=0,max=0;
   const cards=PILARES.map(x=>{const o=P[x.k];
     if(!x.f)return `<div class="fam placar sm"><div class="hd"><b>${x.nome}</b><span class="st nd">${x.pts} pts</span></div><div class="plt">${x.desc} — assim que a empresa divulgar, entra aqui.</div></div>`;
@@ -613,7 +626,7 @@ function campanha(){
     return `<div class="fam placar"><div class="hd"><b>${x.nome}</b><span class="st ${c}">${SIM[c]} ${g} de ${x.pts} pts${x.extra?' extra':''}</span></div>
       <div class="pl"><div class="pct" style="color:var(--${c})">${pc(p)}</div><div class="plt">${x.desc}<br><span>${brl(o.l)} de ${brl(o.m)}</span></div></div>
       <div class="bar big"><i style="width:${Math.min(100,Math.max(0,p)*100)}%;background:var(--${c})"></i><u style="left:90%"></u></div>
-      <div class="fxt">${txt}</div></div>`}).join('');
+      <div class="fxt">${txt}</div>${caixasDe(o)}</div>`}).join('');
   // por vendedor (gestão)
   let pv='';
   if(D.vends&&$('fVend').value===''){
@@ -626,8 +639,8 @@ function campanha(){
       <table class="vend"><tr><th>Vendedor</th>${ks.map(x=>`<th>${x.nome}</th>`).join('')}<th>Pontos</th></tr>
       ${vs.map(x=>`<tr data-v="${x.v}"><td>${esc(D.vends[x.v])}</td>${x.cel}<td><b>${x.pt}</b></td></tr>`).join('')}</table></div>`;
   }
-  const resumo=`<div class="fam placar tot"><div class="hd"><b>🏆 Campanha Anual 2026 · pontos do mês</b><span class="st warn">TESTE · só no seu acesso</span><span class="st nd">se o mês fechasse hoje</span></div>
-    <div class="pl"><div class="pct">${tot}</div><div class="plt">de ${max} pts possíveis em ${MESX[MES_CP-1]}<br><span>os pontos somam mês a mês até dezembro</span></div></div>
+  const resumo=`<div class="fam placar tot"><div class="hd"><b>🏆 Campanha Anual 2026 · pontos do mês</b><span class="st warn">TESTE · só no seu acesso</span></div>
+    <div class="pl"><div class="pct">${tot}</div><div class="plt">de ${max} pts possíveis em ${MESX[MES_CP-1]}, se o mês fechasse hoje<br><span>os pontos somam mês a mês até dezembro</span></div></div>
     <div class="bar big"><i style="width:${max?tot/max*100:0}%;background:var(--pri)"></i></div>
     <div class="fxt">Régua do regulamento por pilar: <b>100%</b> da meta = pontos cheios · <b>90%</b> = metade · abaixo de 90% = zero. Só conta o faturado (venda − devolução − troca).</div></div>`;
   const el=$('vCp');
