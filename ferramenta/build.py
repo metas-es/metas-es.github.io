@@ -114,10 +114,15 @@ def pilares_de(cat, sku):
 
 PTS = {'pot': 30, 'fat': 30, 'iog': 30, 'var': 10}
 camp = {'sup': {}, 'vend': {}, 'reg': {}}   # nome -> pilar -> [meta R$, venda líquida R$], Brasil inteiro
+reg_de = {'sup': {}, 'vend': {}}            # regional de cada supervisor/vendedor (pela maior meta)
 
 rows = []
 for r in it:
     if RANK_PATH:
+        for _t, _c in (('sup', 'SUPERVISÃO'), ('vend', 'VENDEDOR')):
+            _r = reg_de[_t].setdefault(txt(r[ix[_c]]), {})
+            _g = txt(r[ix['REGIONAL']])
+            _r[_g] = _r.get(_g, 0) + num(r[ix['META R$']]) + 1e-9
         _ks = pilares_de(txt(r[ix['CATEGORIA']]), str(r[ix['SKU']] or '').upper())
         if _ks:
             g = lambda c: num(r[ix[c]])
@@ -246,6 +251,7 @@ if RANK:
                 t += PTS[k] if p >= 1 else (PTS[k] / 2 if p >= .9 else 0)
         return t
     RANK['mes'] = {'mes': MES_CP, **{t: {n: _pts(d) for n, d in camp[t].items()} for t in camp}}
+    RANK['regde'] = {t: {n: max(c, key=c.get) for n, c in reg_de[t].items()} for t in reg_de}
     _pa['rank'] = RANK
     print(f'    campanha {MES_CP:02d}: pontos do mês calculados para {len(camp["sup"])} supervisores e {len(camp["vend"])} vendedores (Brasil)')
 blobs['ALEX PORTES (supervisor)'] = enc(_pa, pins['ALEX PORTES'])
