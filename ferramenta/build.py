@@ -255,6 +255,14 @@ if RANK:
     _pa['rank'] = RANK
     print(f'    campanha {MES_CP:02d}: pontos do mês calculados para {len(camp["sup"])} supervisores e {len(camp["vend"])} vendedores (Brasil)')
 blobs['ALEX PORTES (supervisor)'] = enc(_pa, pins['ALEX PORTES'])
+# vendedores que também veem o ranking Brasil da campanha (pedido do Alex, 01/12/2026)
+RANK_VEND = ['IGOR ZAMPIRO']
+if RANK:
+    for _v in RANK_VEND:
+        if _v in blobs:
+            _pv = pack([x for x in rows if x['v'] == _v], [x for x in hist if x['v'] == _v], False)
+            _pv['rank'] = RANK
+            blobs[_v] = enc(_pv, pins[_v])
 blobs['MARCELO FIALHO (gerente)'] = enc(pack(rows, hist, True), pins['MARCELO FIALHO'])
 for sp in SUPS_ACESSO:
     blobs[sp + ' (supervisor)'] = enc(pack([x for x in rows if x['sup'] == sp], [x for x in hist if x['sup'] == sp], True),
