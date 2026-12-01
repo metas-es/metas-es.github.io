@@ -126,6 +126,17 @@ body.desk #vTr>.kpis,body.desk #vTr>.ritmo,body.desk #vTr>.ordtr,body.desk #vTr>
 body.desk #vTr>.card{margin:0}
 body.desk .tabs{max-width:620px}
 body.desk #login{max-width:440px;margin:20px auto}
+body.apres main,body.apres footer,body.apres header .top{max-width:none}
+body.apres main{padding:12px 2vw;zoom:var(--zoom,1.25)}
+body.apres header{zoom:var(--zoom,1.25)}
+body.apres .tabs{max-width:900px}
+body.apres #vVal .fam.faixas{grid-column:1/-1}
+body.apres #bLayout{display:none}
+#apresCtl{position:fixed;right:14px;bottom:14px;z-index:50;display:none;gap:6px;opacity:.35;transition:opacity .2s}
+#apresCtl:hover{opacity:1}
+body.apres #apresCtl{display:flex}
+#apresCtl button{width:auto;margin:0;padding:6px 12px}
+@media print{#apresCtl{display:none}}
 @media(max-width:760px){
  body.desk .filtros{grid-template-columns:1fr 1fr}
  body.desk .filtros .loja,body.desk .filtros #buscaWrap{grid-column:1/-1}
@@ -136,9 +147,10 @@ body.desk #login{max-width:440px;margin:20px auto}
 </style>
 </head>
 <body>
+<div id="apresCtl"><button class="sec" id="zMenos" title="Diminuir">A−</button><button class="sec" id="zMais" title="Aumentar">A+</button><button class="sec" id="apSair" title="Sair da apresentação (Esc)">✕ Sair da tela cheia</button></div>
 <header>
  <div class="top"><div><h1>Painel de Metas · Regional ES</h1><div class="sub" id="sub"></div><div class="sub" style="opacity:.7">Desenvolvido por Alex Portes</div></div>
- <div class="hbtn"><button class="sec" id="bTema" title="Modo escuro / claro">🌙 Escuro</button><button class="sec" id="bLayout" title="Layout de computador ou celular">🖥️ Computador</button><button class="sec hide" id="sair">Sair</button></div></div>
+ <div class="hbtn"><button class="sec" id="bTema" title="Modo escuro / claro">🌙 Escuro</button><button class="sec" id="bLayout" title="Layout de computador ou celular">🖥️ Computador</button><button class="sec" id="bApres" title="Tela inteira para apresentar (Teams)">📺 Apresentar</button><button class="sec hide" id="sair">Sair</button></div></div>
 </header>
 <main>
  <section id="login" class="card">
@@ -219,6 +231,19 @@ let LAYOUT=LS.get('pm_layout')||(window.innerWidth>=900?'desk':'cel');
 aplicaTema(TEMA);aplicaLayout(LAYOUT);
 $('bTema').onclick=()=>{TEMA=TEMA==='escuro'?'claro':'escuro';LS.set('pm_tema',TEMA);aplicaTema(TEMA)};
 $('bLayout').onclick=()=>{LAYOUT=LAYOUT==='desk'?'cel':'desk';LS.set('pm_layout',LAYOUT);aplicaLayout(LAYOUT)};
+
+// ---- modo apresentação (tela cheia, esticado e com letra maior) ----
+let ZOOM=parseFloat(LS.get('pm_zoom'))||Math.min(1.6,Math.max(1.1,window.screen.width/1300));
+function aplicaZoom(){document.body.style.setProperty('--zoom',ZOOM.toFixed(2))}
+function entraApres(){document.body.classList.add('apres','desk');aplicaZoom();$('bApres').textContent='🖥️ Sair da tela cheia';
+ const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{})}
+function saiApres(){document.body.classList.remove('apres');aplicaLayout(LAYOUT);$('bApres').textContent='📺 Apresentar';
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}
+$('bApres').onclick=()=>document.body.classList.contains('apres')?saiApres():entraApres();
+$('apSair').onclick=saiApres;
+$('zMais').onclick=()=>{ZOOM=Math.min(2.2,ZOOM+0.1);LS.set('pm_zoom',ZOOM);aplicaZoom()};
+$('zMenos').onclick=()=>{ZOOM=Math.max(0.8,ZOOM-0.1);LS.set('pm_zoom',ZOOM);aplicaZoom()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('apres'))saiApres()});
 
 // ---- abrir os dados (criptografados com a senha) ----
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
