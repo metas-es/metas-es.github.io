@@ -57,7 +57,7 @@ body.desk #vVal .fech{grid-column:1/-1}
 .empty{text-align:center;color:var(--mut);padding:30px 10px}
 .hide{display:none!important}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{flex:1;margin:0;padding:11px 6px;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-size:14px}
+.tabs{flex-wrap:wrap}.tabs button{flex:1 1 0;min-width:0;margin:0;padding:11px 4px;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-size:14px}
 .tabs button.on{background:var(--pri);color:#fff}
 .fam{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .fam.tot{border:2px solid var(--pri)}
@@ -208,6 +208,14 @@ body.desk .fcorpo .loja,body.desk .fcorpo #buscaWrap{grid-column:span 2}
  .fam,.card,.prod,.kpi{break-inside:avoid}
  main{max-width:none}
 }
+
+body.desk #vCp{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
+body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcard{grid-column:1/-1}
+.fdet summary{list-style:none;cursor:pointer}.fdet summary::-webkit-details-marker{display:none}
+.fdet[open]{background:color-mix(in srgb,var(--pri) 5%,transparent)}
+.fsku{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 2px;border-top:1px dashed var(--line)}
+.fsku small{color:var(--mut)}.fsku span:last-child{white-space:nowrap;color:var(--mut)}
+.foco .fxsub,.placar .fxsub{font-size:12.5px;color:var(--mut);margin:2px 0 8px}
 .leg em{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 </style>
 </head>
@@ -227,7 +235,7 @@ body.desk .fcorpo .loja,body.desk .fcorpo #buscaWrap{grid-column:span 2}
  </section>
 
  <section id="app" class="hide">
-  <div class="tabs"><button id="tCx" class="on">📦 Caixas</button><button id="tVal">💰 Valores</button><button id="tTr">🔄 Trocas</button></div>
+  <div class="tabs"><button id="tCx" class="on">📦 Caixas</button><button id="tVal">💰 Valores</button><button id="tTr">🔄 Trocas</button><button id="tCp" class="hide">🏆 Campanha</button></div>
   <div class="card filtros" id="filtros">
   <div class="fbar"><span class="ftit">🔎 Filtros</span><span id="chips"></span><button class="ftog" id="fTog" type="button">Esconder</button></div>
   <div class="fcorpo">
@@ -253,6 +261,7 @@ body.desk .fcorpo .loja,body.desk .fcorpo #buscaWrap{grid-column:span 2}
   </div>
   <div id="vVal" class="hide"></div>
   <div id="vTr" class="hide"></div>
+  <div id="vCp" class="hide"></div>
  </section>
 </main>
 <footer>
@@ -412,7 +421,7 @@ async function entrar(auto){
   if($('lembrar').checked)LS.set('pm_pin',JSON.stringify({nome,pin:senha}));else LS.del('pm_pin');
   $('err').textContent='';$('pin').value='';
   $('login').classList.add('hide');$('app').classList.remove('hide');$('sair').classList.remove('hide');$('bPrint').classList.remove('hide');
-  USER=nome;$('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
+  USER=nome;$('tCp').classList.toggle('hide',nome!=='ALEX PORTES (supervisor)');if(nome!=='ALEX PORTES (supervisor)'&&ABA==='cp')ABA='cx';$('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
   prepHist();montar();
 }
 $('entrar').onclick=()=>entrar(false);
@@ -440,7 +449,7 @@ function montar(){
   $('fBusca').oninput=render;
   $('fForm').onsubmit=e=>{e.preventDefault();$('fBusca').blur();render();(ABA==='tr'?$('vTr'):$('vCx')).scrollIntoView({behavior:'smooth',block:'start'})};
   $('fTog').onclick=()=>{FFECH=!FFECH;LS.set('pm_filtros',FFECH?'fechado':'aberto');aplicaFiltrosTog()};aplicaFiltrosTog();
-  $('tCx').onclick=()=>aba('cx');$('tVal').onclick=()=>aba('val');$('tTr').onclick=()=>aba('tr');
+  $('tCx').onclick=()=>aba('cx');$('tVal').onclick=()=>aba('val');$('tTr').onclick=()=>aba('tr');$('tCp').onclick=()=>aba('cp');
   aba(ABA,true);atualizar();
 }
 function atualizar(){ // cada filtro só oferece o que existe dentro dos filtros anteriores
@@ -468,20 +477,20 @@ const farolCls=p=>{if(!IDEAL)return 'ok';const r=p/IDEAL;return r>=1?'ok':r>=.8?
 const farol=p=>`var(--${farolCls(p)})`;
 const SIM={ok:'✔',warn:'▲',bad:'▼',nd:''};
 const trCls=p=>p===Infinity?'bad':p<.02?'ok':p<=.025?'warn':'bad'; // troca: até 2% ok, até 2,5% atenção, acima vermelho
-function aba(a,semRender){ABA=a;[['cx','tCx','vCx'],['val','tVal','vVal'],['tr','tTr','vTr']].forEach(([k,t,v])=>{$(t).classList.toggle('on',a===k);$(v).classList.toggle('hide',a!==k)});
-  $('buscaWrap').classList.toggle('hide',a==='val');if(!semRender)atualizar()}
+function aba(a,semRender){ABA=a;[['cx','tCx','vCx'],['val','tVal','vVal'],['tr','tTr','vTr'],['cp','tCp','vCp']].forEach(([k,t,v])=>{$(t).classList.toggle('on',a===k);$(v).classList.toggle('hide',a!==k)});
+  $('buscaWrap').classList.toggle('hide',a==='val'||a==='cp');if(!semRender)atualizar()}
 
 function chips(){ // etiquetas dos filtros escolhidos, com ✕ para limpar
   const it=[['fSup','Supervisão'],['fVend','Vendedor'],['fRede','Rede'],['fCat','Categoria'],['fLoja','Loja']].filter(([id])=>$(id)&&$(id).value!=='');
   const b=$('fBusca').value.trim();
   let h=it.map(([id,n])=>`<span class="chip">${n}: <b>${esc($(id).options[$(id).selectedIndex].text)}</b><button type="button" data-cl="${id}" aria-label="Limpar ${n}">✕</button></span>`).join(' ');
-  if(b&&ABA!=='val')h+=` <span class="chip">Busca: <b>${esc(b)}</b><button type="button" data-cl="fBusca" aria-label="Limpar busca">✕</button></span>`;
+  if(b&&ABA!=='val'&&ABA!=='cp')h+=` <span class="chip">Busca: <b>${esc(b)}</b><button type="button" data-cl="fBusca" aria-label="Limpar busca">✕</button></span>`;
   $('chips').innerHTML=h||'<span style="color:var(--mut);font-size:13px">tudo (sem filtro)</span>';
   $('chips').querySelectorAll('[data-cl]').forEach(e=>e.onclick=()=>{$(e.dataset.cl).value='';atualizar()});
 }
 let FFECH=LS.get('pm_filtros')==='fechado';
 function aplicaFiltrosTog(){$('filtros').classList.toggle('fechado',FFECH);$('fTog').textContent=FFECH?'Mostrar filtros':'Esconder'}
-function render(){if(!D)return;chips();if(ABA==='val')valores();else if(ABA==='tr')trocas();else caixas()}
+function render(){if(!D)return;chips();if(ABA==='val')valores();else if(ABA==='tr')trocas();else if(ABA==='cp')campanha();else caixas()}
 
 // ---- aba Caixas ----
 const faltaCx=(m,v)=>Math.max(0,up(m)-Math.round(v)); // carteira NÃO abate: só conta o que faturou
@@ -568,6 +577,62 @@ function porVendedor(rs){ // tabela por vendedor para a gestão: meta, faturado,
   <table class="vend"><tr><th>Vendedor</th><th class="vm">Meta</th><th class="vm">Faturado líq.</th><th>% atingido</th><th>Falta</th><th>Troca Mix+Iog</th></tr>
   ${vs.map(o=>{const c=cls(o);return `<tr data-v="${o.k}"><td>${esc(nome(o.k))}</td><td class="vm">${brl(o.m)}</td><td class="vm">${brl(o.l)}</td><td><span class="pill ${c}">${o.m?SIM[c]+' '+pc(o.p):'sem meta'}</span></td><td>${o.m?(o.f?brl(o.f):'✔'):'—'}</td>${trc(o.tt,o.tv)}</tr>`}).join('')}
   <tr class="tot"><td>Total</td><td class="vm">${brl(T.m)}</td><td class="vm">${brl(T.l)}</td><td>${T.m?pc(T.l/T.m):'—'}</td><td>${brl(Math.max(0,T.m-T.l))}</td>${trc(T.tt,T.tv)}</tr></table></div>`;
+}
+
+// ---- aba Campanha Anual 2026 (regulamento: claude/campanha-anual-2026.md) ----
+// Régua do PDF por pilar: >= 100% da meta = pontos cheios · >= 90% = metade · < 90% = zero. Só o faturado líquido conta.
+const MES_CP=(()=>{const [dd,mm,aa]=META.data.split('/').map(Number);return new Date(aa,mm-1,dd-1).getMonth()+1})(); // mês do faturado no relatório
+const APERITIVOS=['PROVOLONE','COALHO','MINAS MEIA-CURA (VAREJO)','MINAS PADRAO'];
+const PILARES=[
+  {k:'potes',nome:'Potes',pts:30,desc:'manteiga, requeijão, cream cheese, cremes de queijo e cottage',
+   f:(c,s)=>['MANTEIGA','REQUEIJÃO','CREAM CHEESE','CREMES DE QUEIJO','COTTAGE'].includes(c)},
+  {k:'fat',nome:'Fatiados',pts:30,desc:'queijos fatiados',f:(c,s)=>c==='QUEIJOS FATIADOS'},
+  MES_CP>=7&&MES_CP<=9
+   ?{k:'iog',nome:'Iogurtes',pts:30,desc:'todos os iogurtes (jul a set)',f:(c,s)=>c==='IOGURTE'}
+   :{k:'iog',nome:'Iogurtes saudáveis',pts:30,desc:'iogurtes naturais, triplo zero e iogurte whey',f:(c,s)=>c==='IOGURTE'&&/NATURAL|TRIPLO ZERO|WHEY/.test(s)},
+  MES_CP<=3
+   ?{k:'var',nome:'Variável · Whey',pts:10,extra:1,desc:'bebida whey',f:(c,s)=>c==='BEBIDA WHEY'}
+   :MES_CP>=7&&MES_CP<=9
+   ?{k:'var',nome:'Variável · Proteicos',pts:10,extra:1,desc:'iogurte whey e bebida whey UHT',f:(c,s)=>c==='BEBIDA WHEY'||(c==='IOGURTE'&&/WHEY/.test(s))}
+   :{k:'var',nome:'Variável · Aperitivos',pts:10,extra:1,desc:'provolone, coalho, minas meia cura e minas padrão',f:(c,s)=>APERITIVOS.includes(c)}
+];
+const regua=p=>p>=1?'ok':p>=.9?'warn':'bad';
+const ptsDe=(p,pts)=>p>=1?pts:p>=.9?pts/2:0;
+function campanha(){
+  const rs=filtradas(),liq=r=>r[VR]-r[DR]-r[TR]-r[TSAC];
+  const pilDe=r=>{const c=D.cats[r[CAT]],s=D.skus[r[SKU]];return PILARES.filter(P=>P.f&&P.f(c,s)).map(P=>P.k)};
+  const P={};PILARES.forEach(x=>P[x.k]={m:0,l:0});
+  for(const r of rs)for(const k of pilDe(r)){P[k].m+=r[MR];P[k].l+=liq(r)}
+  let tot=0,max=0;
+  const cards=PILARES.map(x=>{const o=P[x.k];
+    if(!x.f)return `<div class="fam placar sm"><div class="hd"><b>${x.nome}</b><span class="st nd">${x.pts} pts</span></div><div class="plt">${x.desc} — assim que a empresa divulgar, entra aqui.</div></div>`;
+    if(!o.m)return `<div class="fam placar sm"><div class="hd"><b>${x.nome}</b><span class="st nd">sem meta</span></div><div class="plt">${x.desc}</div></div>`;
+    const p=o.l/o.m,c=regua(p),g=ptsDe(p,x.pts);tot+=g;max+=x.pts;
+    const f90=Math.max(0,.9*o.m-o.l),f100=Math.max(0,o.m-o.l);
+    const txt=p>=1?'Pontos cheios garantidos ✔':p>=.9?`Faltam <b>${brl(f100)}</b> para os ${x.pts} pts`:`Faltam <b>${brl(f90)}</b> para ${x.pts/2} pts (90%) e <b>${brl(f100)}</b> para ${x.pts} pts (100%)`;
+    return `<div class="fam placar"><div class="hd"><b>${x.nome}</b><span class="st ${c}">${SIM[c]} ${g} de ${x.pts} pts${x.extra?' extra':''}</span></div>
+      <div class="pl"><div class="pct" style="color:var(--${c})">${pc(p)}</div><div class="plt">${x.desc}<br><span>${brl(o.l)} de ${brl(o.m)}</span></div></div>
+      <div class="bar big"><i style="width:${Math.min(100,Math.max(0,p)*100)}%;background:var(--${c})"></i><u style="left:90%"></u></div>
+      <div class="fxt">${txt}</div></div>`}).join('');
+  // por vendedor (gestão)
+  let pv='';
+  if(D.vends&&$('fVend').value===''){
+    const m=new Map();
+    for(const r of rs)for(const k of pilDe(r)){const o=m.get(r[VEND])||{};o[k]=o[k]||{m:0,l:0};o[k].m+=r[MR];o[k].l+=liq(r);m.set(r[VEND],o)}
+    const ks=PILARES.filter(x=>x.f);
+    const vs=[...m].map(([v,o])=>{let pt=0;const cel=ks.map(x=>{const q=o[x.k];if(!q||!q.m)return '<td class="trc">—</td>';const p=q.l/q.m;pt+=ptsDe(p,x.pts);return `<td><span class="pill ${regua(p)}">${SIM[regua(p)]} ${pc(p)}</span></td>`}).join('');return {v,pt,cel}}).filter(x=>!/^INATIVO/.test(D.vends[x.v]));
+    vs.sort((a,b)=>b.pt-a.pt||alfa(D.vends[a.v],D.vends[b.v]));
+    if(vs.length>1)pv=`<div class="fam vendcard"><div class="hd"><b>👥 Pontos por vendedor</b><span style="font-size:12.5px;color:var(--mut)">se o mês fechasse hoje · toque no nome para filtrar</span></div>
+      <table class="vend"><tr><th>Vendedor</th>${ks.map(x=>`<th>${x.nome}</th>`).join('')}<th>Pontos</th></tr>
+      ${vs.map(x=>`<tr data-v="${x.v}"><td>${esc(D.vends[x.v])}</td>${x.cel}<td><b>${x.pt}</b></td></tr>`).join('')}</table></div>`;
+  }
+  const resumo=`<div class="fam placar tot"><div class="hd"><b>🏆 Campanha Anual 2026 · pontos do mês</b><span class="st warn">TESTE · só no seu acesso</span><span class="st nd">se o mês fechasse hoje</span></div>
+    <div class="pl"><div class="pct">${tot}</div><div class="plt">de ${max} pts possíveis em ${MESX[MES_CP-1]}<br><span>os pontos somam mês a mês até dezembro</span></div></div>
+    <div class="bar big"><i style="width:${max?tot/max*100:0}%;background:var(--pri)"></i></div>
+    <div class="fxt">Régua do regulamento por pilar: <b>100%</b> da meta = pontos cheios · <b>90%</b> = metade · abaixo de 90% = zero. Só conta o faturado (venda − devolução − troca).</div></div>`;
+  const el=$('vCp');
+  el.innerHTML=rs.length?resumo+cards+pv:'<div class="empty">Sem dados nesse filtro.</div>';
+  el.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{$('fVend').value=x.dataset.v;atualizar();$('filtros').scrollIntoView({behavior:'smooth'})});
 }
 // ---- aba Valores (igual à aba FAT+VOL do Excel) ----
 const ORD=['MIX','UHT LITRO','IOGURTE','MUSSARELA','LEITE EM PO','BEBIDA LÁCTEA'];
