@@ -210,7 +210,7 @@ body.desk .fcorpo .loja,body.desk .fcorpo #buscaWrap{grid-column:span 2}
 }
 
 body.desk #vCp{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
-body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcard{grid-column:1/-1}
+body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcard,body.desk #vCp .fam.rankhd{grid-column:1/-1}
 .fdet summary{list-style:none;cursor:pointer}.fdet summary::-webkit-details-marker{display:none}
 .fdet[open]{background:color-mix(in srgb,var(--pri) 5%,transparent)}
 .fsku{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 2px;border-top:1px dashed var(--line)}
@@ -218,6 +218,14 @@ body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcar
 .fsku b.ok{color:var(--ok)}.fsku b.warn{color:var(--warn)}.fsku b.bad{color:var(--bad)}.fsku b{color:var(--ink)}
 .cxf{font-size:14px;margin-top:8px}
 .foco .fxsub,.placar .fxsub{font-size:12.5px;color:var(--mut);margin:2px 0 8px}
+
+.rk td,.rk th{padding:6px 4px}.rk td:nth-child(2){white-space:normal}
+.rk tr.premio td{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.rk tr.eu td{font-weight:700;outline:2px solid var(--pri);outline-offset:-2px}
+.rk tr.corte td{text-align:center;font-size:11.5px;color:var(--ok);padding:2px;border-top:2px dashed var(--ok)}
+.rk .sb{color:var(--ok);font-size:11px}.rk .ds{color:var(--bad);font-size:11px}.rk .ig{color:var(--mut);font-size:11px}
+.rk small{color:var(--mut);font-weight:400}
+.fam.rank{overflow-x:auto}
 .leg em{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 </style>
 </head>
@@ -601,6 +609,38 @@ const PILARES=[
 const regua=p=>p>=1?'ok':p>=.9?'warn':'bad';
 const ptsDe=(p,pts)=>p>=1?pts:p>=.9?pts/2:0;
 
+
+// ---- Ranking Brasil da campanha: base = último ranking divulgado pela empresa; o ES soma os pontos do mês do relatório ----
+// o ranking vem dentro do arquivo criptografado (D.rank), nunca no código público
+
+function pontosLinhas(rows){ // pontos do mês para um conjunto de linhas, pela régua do regulamento
+  const P={};PILARES.forEach(x=>P[x.k]={m:0,l:0});
+  for(const r of rows){const c=D.cats[r[CAT]],s=D.skus[r[SKU]];for(const x of PILARES)if(x.f&&x.f(c,s)){P[x.k].m+=r[MR];P[x.k].l+=r[VR]-r[DR]-r[TR]-r[TSAC]}}
+  return PILARES.reduce((a,x)=>a+(P[x.k].m?ptsDe(P[x.k].l/P[x.k].m,x.pts):0),0);
+}
+function rankingBrasil(){
+  const RANK=D.rank;if(!D.vends||!RANK)return '';
+  const mes=MESX[MES_CP-1];
+  const ptsSup=n=>{const i=D.sups.indexOf(n);return i<0?null:pontosLinhas(D.d.filter(r=>r[SUPV]===i))};
+  const ptsVend=n=>{const i=D.vends.indexOf(n);return i<0?null:pontosLinhas(D.d.filter(r=>r[VEND]===i))};
+  const tabela=(tit,lista,fn,corte,eu,extra)=>{
+    const L=lista.map(([n,b,x],i)=>{const a=fn(n);return {n,b,x,pos0:i+1,add:a,tot:b+(a||0)}});
+    L.sort((a,b)=>b.tot-a.tot||a.pos0-b.pos0);
+    const linhaCorte=corte?L[corte-1].tot:0;
+    return `<div class="fam rank"><div class="hd"><b>${tit}</b>${corte?`<span class="st ok">prêmio: ${corte} primeiros</span>`:''}</div>
+    <table class="vend rk"><tr><th>#</th><th>Nome</th>${extra?'<th class="vm">Regional</th>':''}<th>${esc(RANK.ref.split(' ')[0])}</th><th>+ ${mes}</th><th>Total</th></tr>
+    ${L.map((o,i)=>{const pos=i+1,d=o.pos0-pos,seta=d>0?`<span class="sb">▲${d}</span>`:d<0?`<span class="ds">▼${-d}</span>`:'<span class="ig">=</span>';
+      const cls=(corte&&pos<=corte?'premio ':'')+(eu&&o.n===eu?'eu':'');
+      const falta=corte&&pos>corte?`<br><small>faltam ${linhaCorte-o.tot+1} pts p/ o ${corte}º</small>`:'';
+      return `<tr class="${cls}"><td>${pos}º ${seta}</td><td>${esc(o.n)}${falta}</td>${extra?`<td class="vm">${esc(o.x||'')}</td>`:''}<td>${fmt(o.b)}</td><td>${o.add==null?'<small>aguarda</small>':'+'+o.add}</td><td><b>${fmt(o.tot)}</b></td></tr>`+(corte&&pos===corte?`<tr class="corte"><td colspan="${extra?6:5}">— linha do prêmio —</td></tr>`:'')}).join('')}</table></div>`};
+  const eu=USER.replace(/ \(.*\)$/,'');
+  return `<div class="fam rankhd"><div class="hd"><b>📊 Ranking Brasil · Campanha Anual</b><span class="st warn">TESTE</span></div>
+    <div class="fxsub">Base: ranking da empresa de <b>${esc(RANK.ref)}</b>. Quem é do ES ganha os pontos de <b>${mes}</b> calculados pelo relatório de ${META.data} (se o mês fechasse hoje). As outras regionais só mudam quando chegar um ranking novo — então é uma <b>prévia</b>. ▲▼ = posições que subiu ou desceu em relação à base.</div></div>`
+   +tabela('🏅 Supervisores',RANK.sup,ptsSup,RANK.corte.sup,eu)
+   +tabela('🏅 Vendedores (top 20 divulgado)',RANK.vend,ptsVend,RANK.corte.vend,eu,true)
+   +tabela('🏢 Regionais',RANK.reg,n=>n==='REGIONAL ES'?pontosLinhas(D.d):null,0,'REGIONAL ES')
+   +tabela('🏅 Coordenadores',RANK.coord,()=>null,1,'');
+}
 function caixasDe(o){ // caixas que faltam em cada produto do pilar (meta em caixas do relatório, só o faturado)
   const ls=[...o.sk].map(([k,s])=>{const m=up(s.m);return {k,m,v:Math.round(s.v),c:Math.round(s.c),f:Math.max(0,m-Math.round(s.v))}}).filter(x=>x.m||x.v);
   if(!ls.length)return '';
@@ -644,7 +684,7 @@ function campanha(){
     <div class="bar big"><i style="width:${max?tot/max*100:0}%;background:var(--pri)"></i></div>
     <div class="fxt">Régua do regulamento por pilar: <b>100%</b> da meta = pontos cheios · <b>90%</b> = metade · abaixo de 90% = zero. Só conta o faturado (venda − devolução − troca).</div></div>`;
   const el=$('vCp');
-  el.innerHTML=rs.length?resumo+cards+pv:'<div class="empty">Sem dados nesse filtro.</div>';
+  el.innerHTML=rs.length?resumo+cards+pv+rankingBrasil():'<div class="empty">Sem dados nesse filtro.</div>';
   el.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{$('fVend').value=x.dataset.v;atualizar();$('filtros').scrollIntoView({behavior:'smooth'})});
 }
 // ---- aba Valores (igual à aba FAT+VOL do Excel) ----

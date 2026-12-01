@@ -20,6 +20,13 @@ if '--hist' in args:
         sys.exit(__doc__)
     HIST_DIR = args[i + 1]
     del args[i:i + 2]
+RANK_PATH = None
+if '--rank' in args:  # ranking Brasil da campanha (json local, fora do repositório)
+    i = args.index('--rank')
+    if i + 1 >= len(args):
+        sys.exit(__doc__)
+    RANK_PATH = args[i + 1]
+    del args[i:i + 2]
 if len(args) != 4:
     sys.exit(__doc__)
 SRC, DATA_REL, PINS_PATH, OUT = args
@@ -186,7 +193,12 @@ def enc(obj, senha):
 
 blobs = {v: enc(pack([x for x in rows if x['v'] == v], [x for x in hist if x['v'] == v], False), pins[v])
          for v in vendedores}
-blobs['ALEX PORTES (supervisor)'] = enc(pack(rows, hist, True), pins['ALEX PORTES'])
+# ranking Brasil da campanha (arquivo local, nunca no repositório): vai só dentro do arquivo criptografado do Alex
+RANK = json.load(open(RANK_PATH, encoding='utf-8')) if RANK_PATH else None
+_pa = pack(rows, hist, True)
+if RANK:
+    _pa['rank'] = RANK
+blobs['ALEX PORTES (supervisor)'] = enc(_pa, pins['ALEX PORTES'])
 blobs['MARCELO FIALHO (gerente)'] = enc(pack(rows, hist, True), pins['MARCELO FIALHO'])
 for sp in SUPS_ACESSO:
     blobs[sp + ' (supervisor)'] = enc(pack([x for x in rows if x['sup'] == sp], [x for x in hist if x['sup'] == sp], True),
