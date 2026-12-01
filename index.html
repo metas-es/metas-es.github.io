@@ -433,7 +433,7 @@ async function entrar(auto){
   if($('lembrar').checked)LS.set('pm_pin',JSON.stringify({nome,pin:senha}));else LS.del('pm_pin');
   $('err').textContent='';$('pin').value='';
   $('login').classList.add('hide');$('app').classList.remove('hide');$('sair').classList.remove('hide');$('bPrint').classList.remove('hide');
-  USER=nome;$('tCp').classList.toggle('hide',nome!=='ALEX PORTES (supervisor)');if(nome!=='ALEX PORTES (supervisor)'&&ABA==='cp')ABA='cx';$('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
+  USER=nome;const cpOk=CP_TESTE.includes(nome);$('tCp').classList.toggle('hide',!cpOk);if(!cpOk&&ABA==='cp')ABA='cx';$('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
   prepHist();montar();
 }
 $('entrar').onclick=()=>entrar(false);
@@ -608,6 +608,7 @@ const PILARES=[
    ?{k:'var',nome:'Variável · Proteicos',pts:10,extra:1,desc:'iogurte whey e bebida whey UHT',f:(c,s)=>c==='BEBIDA WHEY'||(c==='IOGURTE'&&/WHEY/.test(s))}
    :{k:'var',nome:'Variável · Aperitivos',pts:10,extra:1,desc:'provolone, coalho, minas meia cura e minas padrão',f:(c,s)=>APERITIVOS.includes(c)}
 ];
+const CP_TESTE=['ALEX PORTES (supervisor)','IGOR ZAMPIRO']; // quem vê a aba Campanha enquanto está em teste
 const regua=p=>p>=1?'ok':p>=.9?'warn':'bad';
 const ptsDe=(p,pts)=>p>=1?pts:p>=.9?pts/2:0;
 
@@ -687,7 +688,7 @@ function campanha(){
       <table class="vend"><tr><th>Vendedor</th>${ks.map(x=>`<th>${x.nome}</th>`).join('')}<th>Pontos</th></tr>
       ${vs.map(x=>`<tr data-v="${x.v}"><td>${esc(D.vends[x.v])}</td>${x.cel}<td><b>${x.pt}</b></td></tr>`).join('')}</table></div>`;
   }
-  const resumo=`<div class="fam placar tot"><div class="hd"><b>🏆 Campanha Anual 2026 · pontos do mês</b><span class="st warn">TESTE · só no seu acesso</span></div>
+  const resumo=`<div class="fam placar tot"><div class="hd"><b>🏆 Campanha Anual 2026 · pontos do mês</b><span class="st warn">TESTE · em avaliação</span></div>
     <div class="pl"><div class="pct">${tot}</div><div class="plt">de ${max} pts possíveis em ${MESX[MES_CP-1]}, se o mês fechasse hoje<br><span>os pontos somam mês a mês até dezembro</span></div></div>
     <div class="bar big"><i style="width:${max?tot/max*100:0}%;background:var(--pri)"></i></div>
     <div class="fxt">Régua do regulamento por pilar: <b>100%</b> da meta = pontos cheios · <b>90%</b> = metade · abaixo de 90% = zero. Só conta o faturado (venda − devolução − troca).</div></div>`;
