@@ -68,6 +68,22 @@ body.desk #vVal .fech{grid-column:1/-1}
 .g3 div{font-size:10.5px;color:var(--mut)}
 .g3 b{display:block;font-size:14px;color:var(--ink);white-space:nowrap}
 .g3 .neg b{color:var(--bad)}
+.placar .hd b{font-size:16px}
+.st{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap}
+.st.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.st.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.st.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.st.nd{color:var(--mut);background:var(--trk)}
+.pl{display:flex;align-items:center;gap:12px;margin:4px 0 2px}
+.pct{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.5px}.pct.nd{color:var(--mut)}
+.fam.tot .pct{font-size:48px}
+.plt{font-size:13px;color:var(--mut);line-height:1.35}.plt span{color:var(--ink);font-weight:600}
+.bar.big{height:12px;border-radius:6px;margin:10px 0 10px}
+.pl2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl2 span{display:block;font-size:12.5px;color:var(--mut)}.pl2 b{font-size:20px;color:var(--ink)}
+.pl2 b.bad{color:var(--bad)}.pl2 b.warn{color:var(--warn)}.pl2 b.ok{color:var(--ok)}
+.det{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.det summary{cursor:pointer;font-size:13px;color:var(--pri);font-weight:600;padding:4px 0}
+.det .g3 div{font-size:12px}.det .g3 b{font-size:14.5px}.det .sect{font-size:12px}
+
 .k3{grid-template-columns:repeat(3,1fr)}
 .trl{padding:9px 0;border-top:1px solid var(--line);cursor:default}.trl[data-l]{cursor:pointer}
 .trl:first-of-type{border-top:0}
@@ -122,7 +138,7 @@ body.desk .filtros .loja,body.desk .filtros #buscaWrap{grid-column:span 2}
 body.desk #lista,body.desk #vVal{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
 body.desk #lista .prod,body.desk #vVal .fam{margin:0}
 body.desk #lista .empty,body.desk #vVal .ritmo,body.desk #vVal .empty{grid-column:1/-1}
-body.desk #vVal .fam.tot{grid-column:1/-1}
+body.desk #vVal .fam.tot,body.desk #vVal .fam.faixas{grid-column:1/-1}
 body.desk #vTr{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 body.desk #vTr>.kpis,body.desk #vTr>.ritmo,body.desk #vTr>.ordtr,body.desk #vTr>.lojasel,body.desk #vTr>.periodo{grid-column:1/-1}
 body.desk #vTr>.card{margin:0}
@@ -469,16 +485,25 @@ function valores(){
   for(const r of rs){const k=D.fams[r[FAM]];const o=m.get(k)||z();
     for(const x of [o,T]){x.mr+=r[MR];x.vr+=r[VR];x.dr+=r[DR];x.tr+=r[TR]+r[TSAC];x.cr+=r[CR];x.mk+=r[MK];x.vk+=r[VK];x.dk+=r[DK];x.ck+=r[CK]}
     m.set(k,o)}
+  const ST={ok:'✔ no ritmo',warn:'▲ atenção',bad:'▼ abaixo do ritmo'};
   const card=(nome,o,tot)=>{
     const lr=o.vr-o.dr-o.tr,lk=o.vk-o.dk,ar=o.mr?lr/o.mr:0,fr=o.mr?(lr+o.cr)/o.mr:0,ak=o.mk?lk/o.mk:0,fk=o.mk?(lk+o.ck)/o.mk:0;
-    return `<div class="fam ${tot?'tot':''}"><div class="hd"><b>${esc(nome)}</b><span class="pill" style="background:${farol(ar)}">${pc(ar)} atingido</span></div>
+    const det=`<details class="det"><summary>Ver detalhes</summary>
     <div class="sect">VALOR (R$)</div><div class="g3">
      <div><b>${brl(o.mr)}</b>Meta</div><div><b>${brl(o.vr)}</b>Venda</div><div class="${lr<0?'neg':''}"><b>${brl(lr)}</b>Venda líquida</div>
-     <div><b style="color:${farol(ar)}">${pc(ar)}</b>% Atingido</div><div><b>${brl(o.cr)}</b>Carteira</div><div class="neg"><b>${brl(Math.max(0,o.mr-lr))}</b>Falta</div></div>
+     <div><b>${o.mr?pc(ar):'—'}</b>% Atingido</div><div><b>${brl(o.cr)}</b>Carteira</div><div><b>${brl(Math.max(0,o.mr-lr))}</b>Falta</div></div>
     <div class="sect">VOLUME (KG)</div><div class="g3">
      <div><b>${kg(o.mk)}</b>Meta</div><div><b>${kg(o.vk)}</b>Venda</div><div class="${lk<0?'neg':''}"><b>${kg(lk)}</b>Venda líquida</div>
-     <div><b style="color:${farol(ak)}">${pc(ak)}</b>% Atingido</div><div><b>${kg(o.ck)}</b>Carteira</div><div><b>${pc(fk)}</b>% com carteira</div></div>
-    <div class="troca">Com a carteira (R$) chegaria a <b>${pc(fr)}</b> · Troca total: <b>${brl(o.tr)}</b> · Devolução: <b>${brl(o.dr)}</b></div></div>`};
+     <div><b>${o.mk?pc(ak):'—'}</b>% Atingido</div><div><b>${kg(o.ck)}</b>Carteira</div><div><b>${o.mk?pc(fk):'—'}</b>% com carteira</div></div>
+    <div class="troca">Troca total: <b>${brl(o.tr)}</b> · Devolução: <b>${brl(o.dr)}</b></div></details>`;
+    if(!o.mr)return `<div class="fam placar sm ${tot?'tot':''}"><div class="hd"><b>${esc(nome)}</b><span class="st nd">sem meta</span></div>
+      <div class="pl"><div class="pct nd">—</div><div class="plt">sem meta no relatório<br><span>vendido: ${brl(lr)}</span></div></div>${det}</div>`;
+    const fc=farolCls(ar),falta=Math.max(0,o.mr-lr);
+    return `<div class="fam placar ${tot?'tot':''}"><div class="hd"><b>${esc(nome)}</b><span class="st ${fc}">${ST[fc]}</span></div>
+    <div class="pl"><div class="pct" style="color:var(--${fc})">${pc(ar)}</div><div class="plt">da meta atingida<br><span>${brl(lr)} de ${brl(o.mr)}</span></div></div>
+    <div class="bar big"><i class="bc" style="width:${Math.min(100,fr*100)}%"></i><i style="width:${Math.min(100,Math.max(0,ar)*100)}%;background:var(--${fc})"></i><u style="left:${IDEAL*100}%"></u></div>
+    <div class="pl2"><div><span>Falta</span><b class="${falta?(fc==='ok'?'':fc):'ok'}">${falta?brl(falta):'Meta batida ✔'}</b></div><div><span>Com a carteira chegaria a</span><b>${pc(fr)}</b></div></div>
+    ${det}</div>`};
   const fams=[...m.keys()].sort((a,b)=>{const i=ORD.indexOf(a),j=ORD.indexOf(b);return (i<0?99:i)-(j<0?99:j)||alfa(a,b)});
   $('vVal').innerHTML=rs.length?`<div class="ritmo">Ritmo ideal hoje: <b>${pc(IDEAL)}</b> (pelos fechamentos de pedido) · venda líquida = venda − devolução − troca · a carteira não conta para a meta</div>`+fechTxt(rs,MR,r=>r[VR]-r[DR]-r[TR]-r[TSAC],brl)+faixas(rs)+card('TOTAL GERAL',T,true)+fams.map(f=>card(f,m.get(f))).join(''):'<div class="empty">Sem dados nesse filtro.</div>';
 }
