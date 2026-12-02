@@ -256,7 +256,8 @@ if RANK:
     print(f'    campanha {MES_CP:02d}: pontos do mês calculados para {len(camp["sup"])} supervisores e {len(camp["vend"])} vendedores (Brasil)')
 blobs['ALEX PORTES (supervisor)'] = enc(_pa, pins['ALEX PORTES'])
 # vendedores que também veem o ranking Brasil da campanha (pedido do Alex, 01/12/2026)
-RANK_VEND = ['IGOR ZAMPIRO']
+RANK_VEND = ['IGOR ZAMPIRO', 'BRENDA SOUZA']
+RANK_SUP = ['BIANCA RICCI']   # supervisores que também veem o ranking (01/12-02/12/2026)
 if RANK:
     for _v in RANK_VEND:
         if _v in blobs:
@@ -265,8 +266,10 @@ if RANK:
             blobs[_v] = enc(_pv, pins[_v])
 blobs['MARCELO FIALHO (gerente)'] = enc(pack(rows, hist, True), pins['MARCELO FIALHO'])
 for sp in SUPS_ACESSO:
-    blobs[sp + ' (supervisor)'] = enc(pack([x for x in rows if x['sup'] == sp], [x for x in hist if x['sup'] == sp], True),
-                                      pins[sp])
+    _ps = pack([x for x in rows if x['sup'] == sp], [x for x in hist if x['sup'] == sp], True)
+    if RANK and sp in RANK_SUP:
+        _ps['rank'] = RANK
+    blobs[sp + ' (supervisor)'] = enc(_ps, pins[sp])
 
 ddir = os.path.join(os.path.dirname(os.path.abspath(OUT)), 'dados')
 os.makedirs(ddir, exist_ok=True)

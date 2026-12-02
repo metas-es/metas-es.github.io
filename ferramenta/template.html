@@ -608,7 +608,7 @@ const PILARES=[
    ?{k:'var',nome:'Variável · Proteicos',pts:10,extra:1,desc:'iogurte whey e bebida whey UHT',f:(c,s)=>c==='BEBIDA WHEY'||(c==='IOGURTE'&&/WHEY/.test(s))}
    :{k:'var',nome:'Variável · Aperitivos',pts:10,extra:1,desc:'provolone, coalho, minas meia cura e minas padrão',f:(c,s)=>APERITIVOS.includes(c)}
 ];
-const CP_TESTE=['ALEX PORTES (supervisor)','IGOR ZAMPIRO']; // quem vê a aba Campanha enquanto está em teste
+const CP_TESTE=['ALEX PORTES (supervisor)','IGOR ZAMPIRO','BRENDA SOUZA','BIANCA RICCI (supervisor)']; // quem vê a aba Campanha enquanto está em teste
 const regua=p=>p>=1?'ok':p>=.9?'warn':'bad';
 const ptsDe=(p,pts)=>p>=1?pts:p>=.9?pts/2:0;
 
