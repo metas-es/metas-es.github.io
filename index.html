@@ -596,10 +596,12 @@ function porVendedor(rs){ // tabela por vendedor para a gestão: meta, faturado,
 const MES_CP=(()=>{const [dd,mm,aa]=META.data.split('/').map(Number);return new Date(aa,mm-1,dd-1).getMonth()+1})(); // mês do faturado no relatório
 const APERITIVOS=['PROVOLONE','COALHO','MINAS MEIA-CURA (VAREJO)','MINAS PADRAO'];
 const PILARES=[
-  {k:'potes',nome:'Potes',pts:30,desc:'manteiga, requeijão, cream cheese, cremes de queijo e cottage',
+  {k:'potes',nome:'Potes',pts:MES_CP===12?60:30,desc:'manteiga, requeijão, cream cheese, cremes de queijo e cottage'+(MES_CP===12?' · especial dezembro: vale o dobro':''),
    f:(c,s)=>['MANTEIGA','REQUEIJÃO','CREAM CHEESE','CREMES DE QUEIJO','COTTAGE'].includes(c)},
   {k:'fat',nome:'Fatiados',pts:30,desc:'queijos fatiados',f:(c,s)=>c==='QUEIJOS FATIADOS'},
-  MES_CP>=7&&MES_CP<=9
+  MES_CP===12
+   ?{k:'iog',nome:'Iogurtes (todos)',pts:60,desc:'todos os iogurtes · especial dezembro: vale o dobro',f:(c,s)=>c==='IOGURTE'}
+   :MES_CP>=7&&MES_CP<=9
    ?{k:'iog',nome:'Iogurtes',pts:30,desc:'todos os iogurtes (jul a set)',f:(c,s)=>c==='IOGURTE'}
    :{k:'iog',nome:'Iogurtes saudáveis',pts:30,desc:'iogurtes naturais, triplo zero e iogurte whey',f:(c,s)=>c==='IOGURTE'&&/NATURAL|TRIPLO ZERO|WHEY/.test(s)},
   MES_CP<=3

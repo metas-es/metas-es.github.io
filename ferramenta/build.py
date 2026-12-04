@@ -99,7 +99,7 @@ def pilares_de(cat, sku):
         ks.append('pot')
     if cat == 'QUEIJOS FATIADOS':
         ks.append('fat')
-    if cat == 'IOGURTE' and (7 <= MES_CP <= 9 or re.search(r'NATURAL|TRIPLO ZERO|WHEY', sku)):
+    if cat == 'IOGURTE' and (7 <= MES_CP <= 9 or MES_CP == 12 or re.search(r'NATURAL|TRIPLO ZERO|WHEY', sku)):
         ks.append('iog')
     if MES_CP <= 3:
         var = cat == 'BEBIDA WHEY'
@@ -113,6 +113,8 @@ def pilares_de(cat, sku):
 
 
 PTS = {'pot': 30, 'fat': 30, 'iog': 30, 'var': 10}
+if MES_CP == 12:   # especial dezembro (empresa, 04/12/2026): Potes e Iogurtes (todos) valem o dobro
+    PTS.update(pot=60, iog=60)
 camp = {'sup': {}, 'vend': {}, 'reg': {}}   # nome -> pilar -> [meta R$, venda líquida R$], Brasil inteiro
 reg_de = {'sup': {}, 'vend': {}}            # regional de cada supervisor/vendedor (pela maior meta)
 
