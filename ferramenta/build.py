@@ -293,6 +293,8 @@ html = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
 if '/*__META__*/null' not in html:
     sys.exit('ERRO: template.html sem o marcador de dados')
 open(OUT, 'w', encoding='utf-8').write(html.replace('/*__META__*/null', json.dumps(meta_pub, ensure_ascii=False)))
+# versão publicada: o painel aberto pelo ícone do celular confere este arquivo e recarrega sozinho quando muda
+json.dump({'ver': meta_pub['ver'], 'data': DATA_REL}, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'versao.json'), 'w'))
 
 # ---- conferência (comparar com o Excel antes de publicar) ----
 print(f'OK  relatório {DATA_REL} · dia {dia}/{dias} · {len(rows)} linhas · {len(vendedores)} vendedores · '

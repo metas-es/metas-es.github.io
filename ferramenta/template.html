@@ -285,6 +285,12 @@ body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcar
 </footer>
 <script>
 const META=/*__META__*/null;
+// atualização automática: o ícone na tela do celular guarda a página antiga; ao abrir ou voltar para o app,
+// confere a versão publicada (versao.json) e recarrega uma vez se mudou
+(()=>{const chk=()=>{fetch('versao.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!j.ver||!META||j.ver===META.ver)return;let k='rl_'+j.ver;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
+  location.replace(location.pathname+'?v='+j.ver)}).catch(()=>{})};
+  chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});window.addEventListener('pageshow',e=>{if(e.persisted)chk()})})();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
