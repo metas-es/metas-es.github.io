@@ -239,8 +239,16 @@ def enc(obj, senha):
     return dict(s=b(salt), i=b(iv), c=b(AESGCM(key).encrypt(iv, comp, None)))
 
 
-blobs = {v: enc(pack([x for x in rows if x['v'] == v], [x for x in hist if x['v'] == v], False), pins[v])
-         for v in vendedores}
+# vendedores que também veem outros vendedores (visão de gestão só desse grupo; pedido do Alex, 08/12/2026)
+VEND_EXTRA = {'VITOR ARAUJO': ['JUNIOR PAULO', 'JADSON RAMOS']}
+
+
+def pack_vend(v):
+    grupo = {v, *VEND_EXTRA.get(v, [])}
+    return pack([x for x in rows if x['v'] in grupo], [x for x in hist if x['v'] in grupo], v in VEND_EXTRA)
+
+
+blobs = {v: enc(pack_vend(v), pins[v]) for v in vendedores}
 # ranking Brasil da campanha (arquivo local, nunca no repositório): vai só dentro do arquivo criptografado do Alex
 RANK = json.load(open(RANK_PATH, encoding='utf-8')) if RANK_PATH else None
 _pa = pack(rows, hist, True)
@@ -258,12 +266,12 @@ if RANK:
     print(f'    campanha {MES_CP:02d}: pontos do mês calculados para {len(camp["sup"])} supervisores e {len(camp["vend"])} vendedores (Brasil)')
 blobs['ALEX PORTES (supervisor)'] = enc(_pa, pins['ALEX PORTES'])
 # vendedores que também veem o ranking Brasil da campanha (pedido do Alex, 01/12/2026)
-RANK_VEND = ['IGOR ZAMPIRO', 'BRENDA SOUZA']
+RANK_VEND = ['IGOR ZAMPIRO', 'BRENDA SOUZA', 'VITOR ARAUJO', 'EDSAN MARA', 'ELIEZER FRAG', 'CARLOS LACER']  # +4 em 08/12/2026
 RANK_SUP = ['BIANCA RICCI']   # supervisores que também veem o ranking (01/12-02/12/2026)
 if RANK:
     for _v in RANK_VEND:
         if _v in blobs:
-            _pv = pack([x for x in rows if x['v'] == _v], [x for x in hist if x['v'] == _v], False)
+            _pv = pack_vend(_v)
             _pv['rank'] = RANK
             blobs[_v] = enc(_pv, pins[_v])
 blobs['MARCELO FIALHO (gerente)'] = enc(pack(rows, hist, True), pins['MARCELO FIALHO'])
