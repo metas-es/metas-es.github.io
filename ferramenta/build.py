@@ -168,14 +168,18 @@ if HIST_DIR:
         com_troca = {}
         for x in h['rows']:
             x['mes'] = h['mes']
+            for c in ('mr', 'dr', 'mk', 'vk', 'dk'):   # fechamentos extraídos antes de 08/12/2026 não têm estes campos
+                x.setdefault(c, 0.0)
             if x['v'] == SUP:
                 x['v'] = 'ALEX PORTES (CDs / carga fechada)'
             if x['tr'] or x['tsac']:
                 hist.append(x)
             else:   # produtos sem troca: só a venda importa, somada por loja/categoria (arquivo menor)
                 k = (x['sup'], x['v'], x['rede'], x['lcod'], x['cat'], x['fam'])
-                o = com_troca.setdefault(k, dict(x, scod='', sku='(demais produtos)', vr=0.0, tr=0.0, tsac=0.0))
-                o['vr'] += x['vr']
+                o = com_troca.setdefault(k, dict(x, scod='', sku='(demais produtos)', vr=0.0, tr=0.0, tsac=0.0,
+                                                 mr=0.0, dr=0.0, mk=0.0, vk=0.0, dk=0.0))
+                for c in ('vr', 'mr', 'dr', 'mk', 'vk', 'dk'):
+                    o[c] += x[c]
         hist.extend(com_troca.values())
 MESES = sorted({x['mes'] for x in hist} | {MES_ATUAL})
 ATUAL_NO_HIST = any(x['mes'] == MES_ATUAL for x in hist)
@@ -212,9 +216,10 @@ def pack(rs, hs, with_vend):
          + [round(v, 2) for v in x['val']]
          + ([V[x['v']], P[x['sup']]] if with_vend else []) for x in rs]
     # histórico: 0 mês, 1 loja, 2 categoria, 3 produto, 4 família, 5 venda R$, 6 troca R$, 7 troca SAC R$,
-    #            [8 vendedor, 9 supervisão]
+    #            8 meta R$, 9 devolução R$, 10 meta KG, 11 venda KG, 12 dev+troca KG, [13 vendedor, 14 supervisão]
     h = [[M[x['mes']], L[x['loja']], C[x['cat']], S[x['skey']], F[x['fam']],
-          round(x['vr'], 2), round(x['tr'], 2), round(x['tsac'], 2)]
+          round(x['vr'], 2), round(x['tr'], 2), round(x['tsac'], 2),
+          round(x['mr'], 2), round(x['dr'], 2), round(x['mk'], 2), round(x['vk'], 2), round(x['dk'], 2)]
          + ([V[x['v']], P[x['sup']]] if with_vend else []) for x in hs]
     return dict(fams=fams, lojas=lojas, redes=[rede_da[l] for l in lojas],
                 skus=[sk[k][0] for k in skeys], cods=[sk[k][1] for k in skeys], cats=cats,
