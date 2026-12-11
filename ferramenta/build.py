@@ -1,6 +1,6 @@
 """Gera o Painel de Metas da Regional ES a partir do Relatório de Vendas LPA.
 
-Uso: python3 -I build.py <relatorio.xlsx> <data dd/mm/aaaa> <pins.json> <saida index.html> [--hist <pasta>]
+Uso: python3 -I build.py <relatorio.xlsx> <data dd/mm/aaaa> <pins.json> <saida index.html> [--hist <pasta>] [--rank <ranking.json>] [--pos <positivação.xlsb>]
 
 --hist <pasta>: pasta com os fechamentos já extraídos por historico.py (AAAA-MM.json.gz), para o
 filtro de período da aba Trocas. Essa pasta fica FORA do repositório (não é criptografada).
@@ -19,6 +19,13 @@ if '--hist' in args:
     if i + 1 >= len(args):
         sys.exit(__doc__)
     HIST_DIR = args[i + 1]
+    del args[i:i + 2]
+POS_PATH = None
+if '--pos' in args:   # planilha "Positivação Cliente 2026 - <MÊS>.xlsb" (aba Positivação)
+    i = args.index('--pos')
+    if i + 1 >= len(args):
+        sys.exit(__doc__)
+    POS_PATH = args[i + 1]
     del args[i:i + 2]
 RANK_PATH = None
 if '--rank' in args:  # ranking Brasil da campanha (json local, fora do repositório)
@@ -198,7 +205,91 @@ for x in rows + hist:
     x['skey'] = x['scod'] or x['sku']       # produto identificado pelo código
 
 
-def pack(rs, hs, with_vend):
+# ---- positivação de clientes (planilha separada; opcional) ----
+POS = None
+if POS_PATH:
+    from python_calamine import CalamineWorkbook
+    _wb = CalamineWorkbook.from_path(POS_PATH)
+    for _aba in ('PLANIFICADOR', 'PROPOSTA META POR VENDEDOR'):
+        if _aba not in _wb.sheet_names:
+            sys.exit(f'ERRO: positivação sem a aba {_aba}')
+    _lim = lambda t: ' '.join(str(t).split())
+    _vnome = lambda t: _lim(str(t).split(' - ')[0])     # "IARA ALICE - ALEX PORTES" -> IARA ALICE
+    _pl = _wb.get_sheet_by_name('PLANIFICADOR').to_python()
+    _hi = next((i for i, r in enumerate(_pl[:15]) if 'Cod.' in [_lim(x) for x in r]), None)
+    if _hi is None:
+        sys.exit('ERRO: positivação: cabeçalho do PLANIFICADOR (Cod.) não encontrado')
+    _H = [_lim(x) for x in _pl[_hi]]
+    for c in ('Cod.', 'Nome Fantasia', 'Cidade', 'Micro Região', 'Vendedor', 'Supervisor', 'GerRegional'):
+        if c not in _H:
+            sys.exit(f'ERRO: positivação: coluna {c} não encontrada no PLANIFICADOR')
+    _ix = {c: _H.index(c) for c in _H if c}
+    _meses = [c for c in _H[_ix['GerRegional'] + 1:] if c]     # OUT, NOV, DEZ (o último é o mês atual)
+    if not _meses:
+        sys.exit('ERRO: positivação: colunas dos meses não encontradas')
+    _im = _H.index(_meses[-1])
+    _atual = ''
+    for r in _pl[:_hi]:
+        for j, x in enumerate(r):
+            if 'ATUALIZADO' in str(x).upper() and j + 1 < len(r) and r[j + 1] != '':
+                _atual = r[j + 1]
+    _atual = _atual.strftime('%d/%m/%Y') if hasattr(_atual, 'strftime') else str(_atual)
+    _rede_cod = {x['lcod']: x['rede'] for x in rows}
+    _cli = []
+    for r in _pl[_hi + 1:]:
+        if _lim(r[_ix['GerRegional']]) != REGIONAL or r[_ix['Cod.']] == '':
+            continue
+        cod = str(int(float(r[_ix['Cod.']])))
+        _cli.append(dict(cod=cod, nome=_lim(r[_ix['Nome Fantasia']]), cid=_lim(r[_ix['Cidade']]).title(),
+                         rede=_rede_cod.get(cod) or _lim(r[_ix['Micro Região']]),
+                         v=_vnome(r[_ix['Vendedor']]), sup=_lim(r[_ix['Supervisor']]),
+                         ok=1 if str(r[_im]).strip() not in ('', '0', '0.0') else 0))
+    _pp = _wb.get_sheet_by_name('PROPOSTA META POR VENDEDOR').to_python()
+    _hp = next((i for i, r in enumerate(_pp[:15]) if 'META' in [_lim(x) for x in r] and 'VENDEDOR' in [_lim(x) for x in r]), None)
+    if _hp is None:
+        sys.exit('ERRO: positivação: cabeçalho da PROPOSTA META POR VENDEDOR não encontrado')
+    _HP = [_lim(x) for x in _pp[_hp]]
+    _jR, _jS, _jV, _jM = (_HP.index(c) for c in ('REGIONAL', 'SUPERVISOR', 'VENDEDOR', 'META'))
+    _jP = next(j for j, c in enumerate(_HP) if c.startswith('CLIENTES POSITIVADOS'))
+    _met, _tsup, _treg = [], {}, None
+    for r in _pp[_hp + 1:]:
+        if r[_jM] == '':
+            continue
+        # linhas "Total": a planilha conta cliente distinto (o mesmo cliente com 2 vendedores conta 1 vez)
+        if _lim(r[_jR]) == REGIONAL + ' Total':
+            _treg = [int(float(r[_jM])), int(float(r[_jP] or 0))]
+        if _lim(r[_jR]) == REGIONAL and _lim(r[_jS]).endswith(' Total'):
+            _tsup[_lim(r[_jS])[:-6]] = [int(float(r[_jM])), int(float(r[_jP] or 0))]
+        if _lim(r[_jR]) != REGIONAL or not _lim(r[_jV]) or 'Total' in _lim(r[_jS]):
+            continue
+        _met.append(dict(v=_vnome(r[_jV]), sup=_lim(r[_jS]), meta=int(float(r[_jM])), pos=int(float(r[_jP] or 0))))
+    if not _met:
+        sys.exit('ERRO: positivação: nenhuma meta da regional encontrada')
+    POS = dict(at=_atual, mes=_meses[-1], cli=_cli, met=_met, tsup=_tsup, treg=_treg)
+    _sem = sorted({x['v'] for x in _met} - {x['v'] for x in rows})
+    print(f'    positivação {POS["mes"]} (atualizada {_atual}): regional meta {_treg[0] if _treg else "?"} · '
+          f'positivados {_treg[1] if _treg else "?"} · ' + ' · '.join(f'{k} {v[1]}/{v[0]}' for k, v in sorted(_tsup.items()))
+          + f' · {len(_cli)} clientes cadastrados ({sum(c["ok"] for c in _cli)} positivados)'
+          + (f' · sem venda no relatório: {", ".join(_sem)}' if _sem else ''))
+
+
+def pos_de(pred, totais=None):
+    if not POS:
+        return None
+    # totais oficiais da planilha (cliente distinto): só para gestão — 'reg' = regional inteira, ou o nome do supervisor
+    t = None
+    if totais == 'reg':
+        t = dict(r=POS['treg'], s=POS['tsup'])
+    elif totais:
+        t = dict(s={totais: POS['tsup'][totais]} if totais in POS['tsup'] else {})
+    # metas: [vendedor, supervisão, meta, positivados] · clientes: [código, nome, cidade, rede, vendedor, supervisão, positivado 0/1]
+    return dict(at=POS['at'], mes=POS['mes'], t=t,
+                m=[[x['v'], x['sup'], x['meta'], x['pos']] for x in POS['met'] if pred(x)],
+                c=sorted([[x['cod'], x['nome'], x['cid'], x['rede'], x['v'], x['sup'], x['ok']] for x in POS['cli'] if pred(x)],
+                         key=lambda c: (c[3], c[1])))
+
+
+def pack(rs, hs, with_vend, posf=None, post=None):
     tudo = rs + hs
     lojas = sorted({x['loja'] for x in tudo})
     rede_da = {x['loja']: x['rede'] for x in hs}
@@ -224,7 +315,8 @@ def pack(rs, hs, with_vend):
     return dict(fams=fams, lojas=lojas, redes=[rede_da[l] for l in lojas],
                 skus=[sk[k][0] for k in skeys], cods=[sk[k][1] for k in skeys], cats=cats,
                 vends=vends if with_vend else None, sups=sups if with_vend else None, d=d,
-                meses=MESES, mesAtual=M[MES_ATUAL], atualNoHist=ATUAL_NO_HIST, h=h)
+                meses=MESES, mesAtual=M[MES_ATUAL], atualNoHist=ATUAL_NO_HIST, h=h,
+                pos=pos_de(posf, post) if posf else None)
 
 
 pins = json.load(open(PINS_PATH, encoding='utf-8')) if os.path.exists(PINS_PATH) else {}
@@ -250,13 +342,14 @@ VEND_EXTRA = {'VITOR ARAUJO': ['JUNIOR PAULO', 'JADSON RAMOS']}
 
 def pack_vend(v):
     grupo = {v, *VEND_EXTRA.get(v, [])}
-    return pack([x for x in rows if x['v'] in grupo], [x for x in hist if x['v'] in grupo], v in VEND_EXTRA)
+    return pack([x for x in rows if x['v'] in grupo], [x for x in hist if x['v'] in grupo], v in VEND_EXTRA,
+                lambda p: p['v'] in grupo)
 
 
 blobs = {v: enc(pack_vend(v), pins[v]) for v in vendedores}
 # ranking Brasil da campanha (arquivo local, nunca no repositório): vai só dentro do arquivo criptografado do Alex
 RANK = json.load(open(RANK_PATH, encoding='utf-8')) if RANK_PATH else None
-_pa = pack(rows, hist, True)
+_pa = pack(rows, hist, True, lambda p: True, 'reg')
 if RANK:
     def _pts(d):
         t = 0
@@ -279,9 +372,9 @@ if RANK:
             _pv = pack_vend(_v)
             _pv['rank'] = RANK
             blobs[_v] = enc(_pv, pins[_v])
-blobs['MARCELO FIALHO (gerente)'] = enc(pack(rows, hist, True), pins['MARCELO FIALHO'])
+blobs['MARCELO FIALHO (gerente)'] = enc(pack(rows, hist, True, lambda p: True, 'reg'), pins['MARCELO FIALHO'])
 for sp in SUPS_ACESSO:
-    _ps = pack([x for x in rows if x['sup'] == sp], [x for x in hist if x['sup'] == sp], True)
+    _ps = pack([x for x in rows if x['sup'] == sp], [x for x in hist if x['sup'] == sp], True, lambda p, sp=sp: p['sup'] == sp, sp)
     if RANK and sp in RANK_SUP:
         _ps['rank'] = RANK
     blobs[sp + ' (supervisor)'] = enc(_ps, pins[sp])
@@ -301,7 +394,8 @@ for x in rows:
     _vs.setdefault(x['v'], {}).setdefault(x['sup'], 0)
     _vs[x['v']][x['sup']] += x['val'][0] + 1e-9
 vsup = {v: max(c, key=c.get) for v, c in _vs.items() if v in vendedores}
-meta_pub = dict(data=DATA_REL, dia=dia, dias=dias, iter=ITER, nomes=ordem, files=files, ver=secrets.token_hex(4), vsup=vsup)
+meta_pub = dict(data=DATA_REL, dia=dia, dias=dias, iter=ITER, nomes=ordem, files=files, ver=secrets.token_hex(4), vsup=vsup,
+                posAt=POS['at'] if POS else None)   # data da planilha de positivação publicada
 html = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
 if '/*__META__*/null' not in html:
     sys.exit('ERRO: template.html sem o marcador de dados')

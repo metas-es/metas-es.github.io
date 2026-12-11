@@ -34,6 +34,13 @@ button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.
 .kpi b{display:block;font-size:20px}
 .kpi span{font-size:12.5px;color:var(--mut)}
 .kpi.falta b{color:var(--ink)}
+.pnota{font-size:13px;color:var(--mut);margin:2px 2px 10px;line-height:1.5}
+details.prede{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:0 12px}
+details.prede summary{cursor:pointer;padding:10px 0;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+details.prede summary span{color:var(--mut);font-weight:400;white-space:nowrap}
+.pcli{border-top:1px solid var(--line);padding:7px 0;font-size:14px;line-height:1.35}
+.pcli small{display:block;color:var(--mut);font-size:12.5px}
+body.desk #vPos{max-width:1100px}
 .ritmo{font-size:13.5px;line-height:1.5;color:var(--mut);margin:2px 2px 10px}
 .fech{font-size:13.5px;line-height:1.6;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px}
 body.desk #vVal .fech{grid-column:1/-1}
@@ -59,6 +66,9 @@ body.desk #vVal .fech{grid-column:1/-1}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
 .tabs{flex-wrap:wrap}.tabs button{flex:1 1 0;min-width:0;margin:0;padding:11px 4px;background:var(--card);color:var(--pri);border:1px solid var(--pri);font-size:14px}
 .tabs button.on{background:var(--pri);color:#fff}
+.tabs .tsm{display:none}
+@media(max-width:480px){.tabs button{font-size:12.5px;padding:10px 2px}.tabs .tlg{display:none}.tabs .tsm{display:inline}}
+body.tabpos #fCat,body.tabpos label[for=fCat],body.tabpos .loja{display:none}
 .fam{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .fam.tot{border:2px solid var(--pri)}
 .fam .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px}
@@ -247,7 +257,7 @@ body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcar
  </section>
 
  <section id="app" class="hide">
-  <div class="tabs"><button id="tCx" class="on">📦 Caixas</button><button id="tVal">💰 Valores</button><button id="tTr">🔄 Trocas</button><button id="tCp" class="hide">🏆 Campanha</button></div>
+  <div class="tabs"><button id="tCx" class="on">📦 Caixas</button><button id="tVal">💰 Valores</button><button id="tTr">🔄 Trocas</button><button id="tCp" class="hide">🏆 Campanha</button><button id="tPos" class="hide">✅ <span class="tlg">Positivação</span><span class="tsm">Positiv.</span></button></div>
   <div class="card filtros" id="filtros">
   <div class="fbar"><span class="ftit">🔎 Filtros</span><span id="chips"></span><button class="ftog" id="fTog" type="button">Esconder</button></div>
   <div class="fcorpo">
@@ -274,6 +284,7 @@ body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcar
   <div id="vVal" class="hide"></div>
   <div id="vTr" class="hide"></div>
   <div id="vCp" class="hide"></div>
+  <div id="vPos" class="hide"></div>
  </section>
 </main>
 <footer>
@@ -440,7 +451,8 @@ async function entrar(auto){
   if($('lembrar').checked)LS.set('pm_pin',JSON.stringify({nome,pin:senha}));else LS.del('pm_pin');
   $('err').textContent='';$('pin').value='';
   $('login').classList.add('hide');$('app').classList.remove('hide');$('sair').classList.remove('hide');$('bPrint').classList.remove('hide');
-  USER=nome;const cpOk=CP_TESTE.includes(nome);$('tCp').classList.toggle('hide',!cpOk);if(!cpOk&&ABA==='cp')ABA='cx';$('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
+  USER=nome;const cpOk=CP_TESTE.includes(nome);$('tCp').classList.toggle('hide',!cpOk);if(!cpOk&&ABA==='cp')ABA='cx';
+  const posOk=!!(D&&D.pos);$('tPos').classList.toggle('hide',!posOk);if(!posOk&&ABA==='pos')ABA='cx';$('sub').textContent=`${nome} · relatório de ${META.data} · dia ${META.dia} de ${META.dias}`;
   prepHist();montar();
 }
 $('entrar').onclick=()=>entrar(false);
@@ -468,7 +480,7 @@ function montar(){
   $('fBusca').oninput=render;
   $('fForm').onsubmit=e=>{e.preventDefault();$('fBusca').blur();render();(ABA==='tr'?$('vTr'):$('vCx')).scrollIntoView({behavior:'smooth',block:'start'})};
   $('fTog').onclick=()=>{FFECH=!FFECH;LS.set('pm_filtros',FFECH?'fechado':'aberto');aplicaFiltrosTog()};aplicaFiltrosTog();
-  $('tCx').onclick=()=>aba('cx');$('tVal').onclick=()=>aba('val');$('tTr').onclick=()=>aba('tr');$('tCp').onclick=()=>aba('cp');
+  $('tCx').onclick=()=>aba('cx');$('tVal').onclick=()=>aba('val');$('tTr').onclick=()=>aba('tr');$('tCp').onclick=()=>aba('cp');$('tPos').onclick=()=>aba('pos');
   aba(ABA,true);atualizar();
 }
 function atualizar(){ // cada filtro só oferece o que existe dentro dos filtros anteriores
@@ -496,20 +508,20 @@ const farolCls=p=>{if(!IDEAL)return 'ok';const r=p/IDEAL;return r>=1?'ok':r>=.8?
 const farol=p=>`var(--${farolCls(p)})`;
 const SIM={ok:'✔',warn:'▲',bad:'▼',nd:''};
 const trCls=p=>p===Infinity?'bad':p<.02?'ok':p<=.025?'warn':'bad'; // troca: até 2% ok, até 2,5% atenção, acima vermelho
-function aba(a,semRender){ABA=a;[['cx','tCx','vCx'],['val','tVal','vVal'],['tr','tTr','vTr'],['cp','tCp','vCp']].forEach(([k,t,v])=>{$(t).classList.toggle('on',a===k);$(v).classList.toggle('hide',a!==k)});
-  $('buscaWrap').classList.toggle('hide',a==='val'||a==='cp');if(!semRender)atualizar()}
+function aba(a,semRender){ABA=a;[['cx','tCx','vCx'],['val','tVal','vVal'],['tr','tTr','vTr'],['cp','tCp','vCp'],['pos','tPos','vPos']].forEach(([k,t,v])=>{$(t).classList.toggle('on',a===k);$(v).classList.toggle('hide',a!==k)});
+  $('buscaWrap').classList.toggle('hide',a==='val'||a==='cp'||a==='pos');document.body.classList.toggle('tabpos',a==='pos');if(!semRender)atualizar()}
 
 function chips(){ // etiquetas dos filtros escolhidos, com ✕ para limpar
   const it=[['fSup','Supervisão'],['fVend','Vendedor'],['fRede','Rede'],['fCat','Categoria'],['fLoja','Loja']].filter(([id])=>$(id)&&$(id).value!=='');
   const b=$('fBusca').value.trim();
   let h=it.map(([id,n])=>`<span class="chip">${n}: <b>${esc($(id).options[$(id).selectedIndex].text)}</b><button type="button" data-cl="${id}" aria-label="Limpar ${n}">✕</button></span>`).join(' ');
-  if(b&&ABA!=='val'&&ABA!=='cp')h+=` <span class="chip">Busca: <b>${esc(b)}</b><button type="button" data-cl="fBusca" aria-label="Limpar busca">✕</button></span>`;
+  if(b&&ABA!=='val'&&ABA!=='cp'&&ABA!=='pos')h+=` <span class="chip">Busca: <b>${esc(b)}</b><button type="button" data-cl="fBusca" aria-label="Limpar busca">✕</button></span>`;
   $('chips').innerHTML=h||'<span style="color:var(--mut);font-size:13px">tudo (sem filtro)</span>';
   $('chips').querySelectorAll('[data-cl]').forEach(e=>e.onclick=()=>{$(e.dataset.cl).value='';atualizar()});
 }
 let FFECH=LS.get('pm_filtros')==='fechado';
 function aplicaFiltrosTog(){$('filtros').classList.toggle('fechado',FFECH);$('fTog').textContent=FFECH?'Mostrar filtros':'Esconder'}
-function render(){if(!D)return;chips();if(ABA==='val')valores();else if(ABA==='tr')trocas();else if(ABA==='cp')campanha();else caixas()}
+function render(){if(!D)return;chips();if(ABA==='val')valores();else if(ABA==='tr')trocas();else if(ABA==='cp')campanha();else if(ABA==='pos')positivacao();else caixas()}
 
 // ---- aba Caixas ----
 const faltaCx=(m,v)=>Math.max(0,up(m)-Math.round(v)); // carteira NÃO abate: só conta o que faturou
@@ -668,6 +680,45 @@ function caixasDe(o){ // caixas que faltam em cada produto do pilar (meta em cai
   return `<div class="cxf">📦 <b>${tf?fmt(tf)+' cx':'nenhuma caixa'}</b> ${tf?`faltando em ${nf} produto${nf>1?'s':''}`:'faltando — todos os produtos bateram a meta em caixas'}</div>
   <details class="det"><summary>Ver caixas por produto (${ls.length})</summary>
   ${ls.map(x=>{const p=x.m?x.v/x.m:1,c=x.m?regua(p):'nd';return `<div class="fsku"><span>${esc(D.skus[x.k])}<small> · cód. ${esc(cod(x.k))}</small></span><span><b class="${x.f?c:'ok'}">${x.m?(x.f?'faltam '+fmt(x.f)+' cx':'✔ batido'):'sem meta'}</b><br><small>${fmt(x.v)} de ${fmt(x.m)} cx${x.c?' · '+fmt(x.c)+' em carteira':''}</small></span></div>`}).join('')}</details>`;
+}
+// ---- aba Positivação (planilha "Positivação Cliente"): meta de clientes, positivados, faltam e quem falta ----
+function positivacao(){
+  const P=D.pos,el=$('vPos');if(!P){el.innerHTML='<div class="empty">Sem dados de positivação.</div>';return}
+  const fs=D.vends?$('fSup').value:'',fv=D.vends?$('fVend').value:'',fr=$('fRede').value;
+  const sN=fs===''?'':D.sups[fs],vN=fv===''?'':D.vends[fv];
+  const okSV=(v,s)=>(sN===''||s===sN)&&(vN===''||v===vN);
+  const ms=P.m.filter(x=>okSV(x[0],x[1])),cs=P.c.filter(c=>okSV(c[4],c[5])&&(fr===''||c[3]===fr));
+  const gest=!!D.vends;let kp,nota;
+  if(fr===''){let meta=ms.reduce((a,x)=>a+x[2],0),pos=ms.reduce((a,x)=>a+x[3],0);
+    // total oficial da planilha (conta o cliente uma vez só, mesmo com 2 vendedores)
+    const T=P.t,tt=vN!==''||!T?null:sN!==''?T.s[sN]:T.r?T.r:Object.values(T.s).length===1?Object.values(T.s)[0]:null;
+    if(tt){meta=tt[0];pos=tt[1]}
+    const f=Math.max(0,meta-pos),p=meta?pos/meta:0;
+    const c=p>=1?'ok':p>=.9?'warn':'bad';
+    kp=`<div class="kpi"><b>${fmt(meta)}</b><span>Meta (clientes)</span></div><div class="kpi"><b>${fmt(pos)}</b><span>Positivados</span></div><div class="kpi"><b style="color:var(--${c})">${pc(p)}</b><span>% positivação</span></div><div class="kpi falta"><b>${f?fmt(f):'✔'}</b><span>Faltam</span></div>`;
+    nota=`Positivação de <b>${esc(P.mes)}</b> · planilha atualizada em <b>${esc(P.at)}</b> · conta cada cliente (CNPJ) que comprou no mês`}
+  else{const tot=cs.length,pos=cs.filter(c=>c[6]).length;
+    kp=`<div class="kpi"><b>${fmt(tot)}</b><span>Clientes na rede</span></div><div class="kpi"><b>${fmt(pos)}</b><span>Positivados</span></div><div class="kpi"><b>${pc(tot?pos/tot:0)}</b><span>% da rede</span></div><div class="kpi falta"><b>${fmt(tot-pos)}</b><span>Sem compra no mês</span></div>`;
+    nota=`Rede <b>${esc(fr)}</b>: a meta é por vendedor, então aqui aparecem os clientes cadastrados da rede · atualizada em <b>${esc(P.at)}</b>`}
+  // por vendedor (gestão)
+  let tv='';
+  if(gest&&fr===''){const m=new Map();for(const x of ms){const o=m.get(x[0])||{m:0,p:0};o.m+=x[2];o.p+=x[3];m.set(x[0],o)}
+    if(m.size>1){const vs=[...m.entries()].map(([v,o])=>({v,...o,f:Math.max(0,o.m-o.p)})).sort((a,b)=>b.f-a.f||a.v.localeCompare(b.v));
+      tv=`<div class="fam vendcard"><div class="hd"><b>👥 Por vendedor</b><span style="font-size:12.5px;color:var(--mut)">ordenado por quem mais falta · toque no nome para filtrar</span></div>
+      <table class="vend"><tr><th>Vendedor</th><th>Meta</th><th>Positivados</th><th>%</th><th>Faltam</th></tr>
+      ${vs.map(o=>{const p=o.m?o.p/o.m:0,c=p>=1?'ok':p>=.9?'warn':'bad',k=D.vends.indexOf(o.v);
+        return `<tr${k>=0?` data-pv="${k}"`:''}><td>${esc(o.v)}</td><td>${fmt(o.m)}</td><td>${fmt(o.p)}</td><td><span class="pill ${c}">${SIM[c]} ${pc(p)}</span></td><td>${o.f?fmt(o.f):'✔'}</td></tr>`}).join('')}</table></div>`}}
+  // clientes que faltam, por rede
+  const falta=cs.filter(c=>!c[6]),g=new Map();for(const c of falta){const a=g.get(c[3])||[];a.push(c);g.set(c[3],a)}
+  const redes=[...g.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+  const abre=falta.length<=60;
+  const lst=redes.map(([r,a])=>`<details class="prede"${abre||redes.length===1?' open':''}><summary>${esc(r)}<span>${a.length} cliente${a.length>1?'s':''}</span></summary>
+    ${a.map(c=>`<div class="pcli">${esc(c[1])}<small>${esc(c[2])} · cód. ${esc(c[0])}${gest&&vN===''?' · '+esc(c[4]):''}</small></div>`).join('')}</details>`).join('');
+  el.innerHTML=`<div class="kpis">${kp}</div><div class="pnota">${nota}</div>${tv}
+    <div class="fam"><div class="hd"><b>🎯 Clientes que faltam positivar</b><span style="font-size:12.5px;color:var(--mut)">${fmt(falta.length)} de ${fmt(cs.length)} cadastrados · sem compra em ${esc(P.mes)}</span></div>
+    <div class="pnota" style="margin:6px 0 8px">Lista de todos os clientes cadastrados que ainda não compraram no mês (a meta é menor que o cadastro: não precisa positivar todos).</div>
+    ${lst||'<div class="empty">Todos os clientes desse filtro já foram positivados ✔</div>'}</div>`;
+  el.querySelectorAll('[data-pv]').forEach(e=>e.onclick=()=>{$('fVend').value=e.dataset.pv;atualizar()});
 }
 function campanha(){
   const rs=filtradas(),liq=r=>r[VR]-r[DR]-r[TR]-r[TSAC];
