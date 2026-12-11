@@ -236,14 +236,20 @@ if POS_PATH:
     _atual = _atual.strftime('%d/%m/%Y') if hasattr(_atual, 'strftime') else str(_atual)
     _rede_cod = {x['lcod']: x['rede'] for x in rows}
     _cli = []
+    _pmes = lambda x: str(x).strip() not in ('', '0', '0.0')
+    _inat = 0
     for r in _pl[_hi + 1:]:
         if _lim(r[_ix['GerRegional']]) != REGIONAL or r[_ix['Cod.']] == '':
+            continue
+        # cliente ativo = comprou em pelo menos um dos meses da planilha (ex.: OUT, NOV, DEZ); inativo não entra (pedido do Alex)
+        if not any(_pmes(r[_H.index(m)]) for m in _meses):
+            _inat += 1
             continue
         cod = str(int(float(r[_ix['Cod.']])))
         _cli.append(dict(cod=cod, nome=_lim(r[_ix['Nome Fantasia']]), cid=_lim(r[_ix['Cidade']]).title(),
                          rede=_rede_cod.get(cod) or _lim(r[_ix['Micro Região']]),
                          v=_vnome(r[_ix['Vendedor']]), sup=_lim(r[_ix['Supervisor']]),
-                         ok=1 if str(r[_im]).strip() not in ('', '0', '0.0') else 0))
+                         ok=1 if _pmes(r[_im]) else 0))
     _pp = _wb.get_sheet_by_name('PROPOSTA META POR VENDEDOR').to_python()
     _hp = next((i for i, r in enumerate(_pp[:15]) if 'META' in [_lim(x) for x in r] and 'VENDEDOR' in [_lim(x) for x in r]), None)
     if _hp is None:
@@ -265,11 +271,11 @@ if POS_PATH:
         _met.append(dict(v=_vnome(r[_jV]), sup=_lim(r[_jS]), meta=int(float(r[_jM])), pos=int(float(r[_jP] or 0))))
     if not _met:
         sys.exit('ERRO: positivação: nenhuma meta da regional encontrada')
-    POS = dict(at=_atual, mes=_meses[-1], cli=_cli, met=_met, tsup=_tsup, treg=_treg)
+    POS = dict(at=_atual, mes=_meses[-1], meses=_meses, cli=_cli, met=_met, tsup=_tsup, treg=_treg)
     _sem = sorted({x['v'] for x in _met} - {x['v'] for x in rows})
     print(f'    positivação {POS["mes"]} (atualizada {_atual}): regional meta {_treg[0] if _treg else "?"} · '
           f'positivados {_treg[1] if _treg else "?"} · ' + ' · '.join(f'{k} {v[1]}/{v[0]}' for k, v in sorted(_tsup.items()))
-          + f' · {len(_cli)} clientes cadastrados ({sum(c["ok"] for c in _cli)} positivados)'
+          + f' · {len(_cli)} clientes ativos ({sum(c["ok"] for c in _cli)} positivados; {_inat} inativos fora)'
           + (f' · sem venda no relatório: {", ".join(_sem)}' if _sem else ''))
 
 
@@ -283,7 +289,7 @@ def pos_de(pred, totais=None):
     elif totais:
         t = dict(s={totais: POS['tsup'][totais]} if totais in POS['tsup'] else {})
     # metas: [vendedor, supervisão, meta, positivados] · clientes: [código, nome, cidade, rede, vendedor, supervisão, positivado 0/1]
-    return dict(at=POS['at'], mes=POS['mes'], t=t,
+    return dict(at=POS['at'], mes=POS['mes'], meses=POS['meses'], t=t,
                 m=[[x['v'], x['sup'], x['meta'], x['pos']] for x in POS['met'] if pred(x)],
                 c=sorted([[x['cod'], x['nome'], x['cid'], x['rede'], x['v'], x['sup'], x['ok']] for x in POS['cli'] if pred(x)],
                          key=lambda c: (c[3], c[1])))

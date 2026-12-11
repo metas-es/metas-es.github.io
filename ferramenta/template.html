@@ -35,6 +35,7 @@ button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.
 .kpi span{font-size:12.5px;color:var(--mut)}
 .kpi.falta b{color:var(--ink)}
 .pnota{font-size:13px;color:var(--mut);margin:2px 2px 10px;line-height:1.5}
+.kpi.kbt{font:inherit;color:inherit;cursor:pointer;width:100%;margin:0}.kpi.kbt span{color:var(--pri);font-weight:600}.kpi.kbt.sel{border:2px solid var(--pri)}
 details.prede{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:0 12px}
 details.prede summary{cursor:pointer;padding:10px 0;font-weight:600;display:flex;justify-content:space-between;gap:8px}
 details.prede summary span{color:var(--mut);font-weight:400;white-space:nowrap}
@@ -682,6 +683,7 @@ function caixasDe(o){ // caixas que faltam em cada produto do pilar (meta em cai
   ${ls.map(x=>{const p=x.m?x.v/x.m:1,c=x.m?regua(p):'nd';return `<div class="fsku"><span>${esc(D.skus[x.k])}<small> · cód. ${esc(cod(x.k))}</small></span><span><b class="${x.f?c:'ok'}">${x.m?(x.f?'faltam '+fmt(x.f)+' cx':'✔ batido'):'sem meta'}</b><br><small>${fmt(x.v)} de ${fmt(x.m)} cx${x.c?' · '+fmt(x.c)+' em carteira':''}</small></span></div>`}).join('')}</details>`;
 }
 // ---- aba Positivação (planilha "Positivação Cliente"): meta de clientes, positivados, faltam e quem falta ----
+let POSV='falta'; // lista da aba Positivação: 'falta' (quem falta) ou 'ok' (já positivados)
 function positivacao(){
   const P=D.pos,el=$('vPos');if(!P){el.innerHTML='<div class="empty">Sem dados de positivação.</div>';return}
   const fs=D.vends?$('fSup').value:'',fv=D.vends?$('fVend').value:'',fr=$('fRede').value;
@@ -695,11 +697,11 @@ function positivacao(){
     if(tt){meta=tt[0];pos=tt[1]}
     const f=Math.max(0,meta-pos),p=meta?pos/meta:0;
     const c=p>=1?'ok':p>=.9?'warn':'bad';
-    kp=`<div class="kpi"><b>${fmt(meta)}</b><span>Meta (clientes)</span></div><div class="kpi"><b>${fmt(pos)}</b><span>Positivados</span></div><div class="kpi"><b style="color:var(--${c})">${pc(p)}</b><span>% positivação</span></div><div class="kpi falta"><b>${f?fmt(f):'✔'}</b><span>Faltam</span></div>`;
+    kp=`<div class="kpi"><b>${fmt(meta)}</b><span>Meta (clientes)</span></div><button type="button" class="kpi kbt${POSV==='ok'?' sel':''}" data-pl="ok"><b>${fmt(pos)}</b><span>Positivados ›</span></button><div class="kpi"><b style="color:var(--${c})">${pc(p)}</b><span>% positivação</span></div><button type="button" class="kpi kbt falta${POSV==='falta'?' sel':''}" data-pl="falta"><b>${f?fmt(f):'✔'}</b><span>Faltam ›</span></button>`;
     nota=`Positivação de <b>${esc(P.mes)}</b> · planilha atualizada em <b>${esc(P.at)}</b> · conta cada cliente (CNPJ) que comprou no mês`}
   else{const tot=cs.length,pos=cs.filter(c=>c[6]).length;
-    kp=`<div class="kpi"><b>${fmt(tot)}</b><span>Clientes na rede</span></div><div class="kpi"><b>${fmt(pos)}</b><span>Positivados</span></div><div class="kpi"><b>${pc(tot?pos/tot:0)}</b><span>% da rede</span></div><div class="kpi falta"><b>${fmt(tot-pos)}</b><span>Sem compra no mês</span></div>`;
-    nota=`Rede <b>${esc(fr)}</b>: a meta é por vendedor, então aqui aparecem os clientes cadastrados da rede · atualizada em <b>${esc(P.at)}</b>`}
+    kp=`<div class="kpi"><b>${fmt(tot)}</b><span>Clientes ativos na rede</span></div><button type="button" class="kpi kbt${POSV==='ok'?' sel':''}" data-pl="ok"><b>${fmt(pos)}</b><span>Positivados ›</span></button><div class="kpi"><b>${pc(tot?pos/tot:0)}</b><span>% da rede</span></div><button type="button" class="kpi kbt falta${POSV==='falta'?' sel':''}" data-pl="falta"><b>${fmt(tot-pos)}</b><span>Sem compra no mês ›</span></button>`;
+    nota=`Rede <b>${esc(fr)}</b>: a meta é por vendedor, então aqui aparecem os clientes ativos da rede · atualizada em <b>${esc(P.at)}</b>`}
   // por vendedor (gestão)
   let tv='';
   if(gest&&fr===''){const m=new Map();for(const x of ms){const o=m.get(x[0])||{m:0,p:0};o.m+=x[2];o.p+=x[3];m.set(x[0],o)}
@@ -708,16 +710,18 @@ function positivacao(){
       <table class="vend"><tr><th>Vendedor</th><th>Meta</th><th>Positivados</th><th>%</th><th>Faltam</th></tr>
       ${vs.map(o=>{const p=o.m?o.p/o.m:0,c=p>=1?'ok':p>=.9?'warn':'bad',k=D.vends.indexOf(o.v);
         return `<tr${k>=0?` data-pv="${k}"`:''}><td>${esc(o.v)}</td><td>${fmt(o.m)}</td><td>${fmt(o.p)}</td><td><span class="pill ${c}">${SIM[c]} ${pc(p)}</span></td><td>${o.f?fmt(o.f):'✔'}</td></tr>`}).join('')}</table></div>`}}
-  // clientes que faltam, por rede
-  const falta=cs.filter(c=>!c[6]),g=new Map();for(const c of falta){const a=g.get(c[3])||[];a.push(c);g.set(c[3],a)}
+  // lista por rede: quem falta (padrão) ou quem já positivou — toque nos números de cima para trocar
+  const verOk=POSV==='ok',lista=cs.filter(c=>verOk?c[6]:!c[6]),g=new Map();for(const c of lista){const a=g.get(c[3])||[];a.push(c);g.set(c[3],a)}
   const redes=[...g.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
-  const abre=falta.length<=60;
+  const abre=lista.length<=60,mesesTxt=(P.meses||[P.mes]).join(', ');
   const lst=redes.map(([r,a])=>`<details class="prede"${abre||redes.length===1?' open':''}><summary>${esc(r)}<span>${a.length} cliente${a.length>1?'s':''}</span></summary>
     ${a.map(c=>`<div class="pcli">${esc(c[1])}<small>${esc(c[2])} · cód. ${esc(c[0])}${gest&&vN===''?' · '+esc(c[4]):''}</small></div>`).join('')}</details>`).join('');
   el.innerHTML=`<div class="kpis">${kp}</div><div class="pnota">${nota}</div>${tv}
-    <div class="fam"><div class="hd"><b>🎯 Clientes que faltam positivar</b><span style="font-size:12.5px;color:var(--mut)">${fmt(falta.length)} de ${fmt(cs.length)} cadastrados · sem compra em ${esc(P.mes)}</span></div>
-    <div class="pnota" style="margin:6px 0 8px">Lista de todos os clientes cadastrados que ainda não compraram no mês (a meta é menor que o cadastro: não precisa positivar todos).</div>
-    ${lst||'<div class="empty">Todos os clientes desse filtro já foram positivados ✔</div>'}</div>`;
+    <div class="fam" id="posLista"><div class="hd"><b>${verOk?'✅ Clientes já positivados':'🎯 Clientes que faltam positivar'}</b><span style="font-size:12.5px;color:var(--mut)">${fmt(lista.length)} de ${fmt(cs.length)} clientes ativos · ${verOk?'compraram':'sem compra'} em ${esc(P.mes)}</span></div>
+    <div class="ordtr" style="margin:8px 0"><button type="button" data-pl="falta" class="${verOk?'':'on'}">Faltam positivar</button><button type="button" data-pl="ok" class="${verOk?'on':''}">Já positivados</button></div>
+    <div class="pnota" style="margin:0 0 8px">Só clientes ativos (compraram em ${esc(mesesTxt)}); cliente sem compra nesses meses fica de fora.</div>
+    ${lst||`<div class="empty">${verOk?'Nenhum cliente positivado nesse filtro ainda.':'Todos os clientes ativos desse filtro já foram positivados ✔'}</div>`}</div>`;
+  el.querySelectorAll('[data-pl]').forEach(e=>e.onclick=()=>{const vem=e.classList.contains('kbt');POSV=e.dataset.pl;positivacao();if(vem)$('posLista').scrollIntoView({behavior:'smooth',block:'start'})});
   el.querySelectorAll('[data-pv]').forEach(e=>e.onclick=()=>{$('fVend').value=e.dataset.pv;atualizar()});
 }
 function campanha(){
