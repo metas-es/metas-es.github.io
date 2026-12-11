@@ -221,7 +221,7 @@ body.desk .fcorpo .loja,body.desk .fcorpo #buscaWrap{grid-column:span 2}
 }
 
 body.desk #vCp{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
-body.desk #vCp .fam{margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcard,body.desk #vCp .fam.rankhd{grid-column:1/-1}
+body.desk #vCp .fam{margin:0}body.desk #vCp>.periodo{grid-column:1/-1;margin:0}body.desk #vCp .fam.tot,body.desk #vCp .fam.vendcard,body.desk #vCp .fam.rankhd{grid-column:1/-1}
 .fdet summary{list-style:none;cursor:pointer}.fdet summary::-webkit-details-marker{display:none}
 .fdet[open]{background:color-mix(in srgb,var(--pri) 5%,transparent)}
 .fsku{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 2px;border-top:1px dashed var(--line)}
@@ -616,21 +616,23 @@ function porVendedor(rs){ // tabela por vendedor para a gestão: meta, faturado,
 // Régua do PDF por pilar: >= 100% da meta = pontos cheios · >= 90% = metade · < 90% = zero. Só o faturado líquido conta.
 const MES_CP=(()=>{const [dd,mm,aa]=META.data.split('/').map(Number);return new Date(aa,mm-1,dd-1).getMonth()+1})(); // mês do faturado no relatório
 const APERITIVOS=['PROVOLONE','COALHO','MINAS MEIA-CURA (VAREJO)','MINAS PADRAO'];
-const PILARES=[
-  {k:'potes',nome:'Potes',pts:MES_CP===12?60:30,desc:'manteiga, requeijão, cream cheese, cremes de queijo e cottage'+(MES_CP===12?' · especial dezembro: vale o dobro':''),
+function pilaresDe(M){ // pilares e pontos de cada mês (calendário da empresa; dezembro com Potes e Iogurtes em dobro)
+  return [
+  {k:'potes',nome:'Potes',pts:M===12?60:30,desc:'manteiga, requeijão, cream cheese, cremes de queijo e cottage'+(M===12?' · especial dezembro: vale o dobro':''),
    f:(c,s)=>['MANTEIGA','REQUEIJÃO','CREAM CHEESE','CREMES DE QUEIJO','COTTAGE'].includes(c)},
   {k:'fat',nome:'Fatiados',pts:30,desc:'queijos fatiados',f:(c,s)=>c==='QUEIJOS FATIADOS'},
-  MES_CP===12
+  M===12
    ?{k:'iog',nome:'Iogurtes (todos)',pts:60,desc:'todos os iogurtes · especial dezembro: vale o dobro',f:(c,s)=>c==='IOGURTE'}
-   :MES_CP>=7&&MES_CP<=9
+   :M>=7&&M<=9
    ?{k:'iog',nome:'Iogurtes',pts:30,desc:'todos os iogurtes (jul a set)',f:(c,s)=>c==='IOGURTE'}
    :{k:'iog',nome:'Iogurtes saudáveis',pts:30,desc:'iogurtes naturais, triplo zero e iogurte whey',f:(c,s)=>c==='IOGURTE'&&/NATURAL|TRIPLO ZERO|WHEY/.test(s)},
-  MES_CP<=3
+  M<=3
    ?{k:'var',nome:'Variável · Whey',pts:10,extra:1,desc:'bebida whey',f:(c,s)=>c==='BEBIDA WHEY'}
-   :MES_CP>=7&&MES_CP<=9
+   :M>=7&&M<=9
    ?{k:'var',nome:'Variável · Proteicos',pts:10,extra:1,desc:'iogurte whey e bebida whey UHT',f:(c,s)=>c==='BEBIDA WHEY'||(c==='IOGURTE'&&/WHEY/.test(s))}
    :{k:'var',nome:'Variável · Aperitivos',pts:10,extra:1,desc:'provolone, coalho, minas meia cura e minas padrão',f:(c,s)=>APERITIVOS.includes(c)}
-];
+  ]}
+const PILARES=pilaresDe(MES_CP);
 const CP_TESTE=['ALEX PORTES (supervisor)','IGOR ZAMPIRO','BRENDA SOUZA','VITOR ARAUJO','EDSAN MARA','ELIEZER FRAG','CARLOS LACER','BIANCA RICCI (supervisor)']; // quem vê a aba Campanha enquanto está em teste
 const regua=p=>p>=1?'ok':p>=.9?'warn':'bad';
 const ptsDe=(p,pts)=>p>=1?pts:p>=.9?pts/2:0;
@@ -724,7 +726,45 @@ function positivacao(){
   el.querySelectorAll('[data-pl]').forEach(e=>e.onclick=()=>{const vem=e.classList.contains('kbt');POSV=e.dataset.pl;positivacao();if(vem)$('posLista').scrollIntoView({behavior:'smooth',block:'start'})});
   el.querySelectorAll('[data-pv]').forEach(e=>e.onclick=()=>{$('fVend').value=e.dataset.pv;atualizar()});
 }
+function campanhaHist(de,ate){ // meses já fechados (histórico): % e pontos de cada pilar, mês a mês
+  const liq=r=>r[VR]-r[DR]-r[TR]-r[TSAC],fl=$('fLoja').value,fc=$('fCat').value;
+  const rs=base((D.atualNoHist?D.hd:D.d.concat(D.hd)).filter(r=>r.mes>=de&&r.mes<=ate)).filter(r=>(fl===''||r[LOJA]==fl)&&(fc===''||r[CAT]==fc));
+  const mesN=i=>+D.meses[i].slice(5),nomeM=i=>mesLab(i);
+  const calc=(rows,i)=>{const PL=pilaresDe(mesN(i)),P={};PL.forEach(x=>P[x.k]={m:0,l:0});
+    for(const r of rows){if(r.mes!==i)continue;const c=D.cats[r[CAT]],s=D.skus[r[SKU]];for(const x of PL)if(x.f(c,s)){P[x.k].m+=r[MR];P[x.k].l+=liq(r)}}
+    let t=0,mx=0;const it=PL.map(x=>{const o=P[x.k];if(!o.m)return {x,o,p:null,g:0};const p=o.l/o.m,g=ptsDe(p,x.pts);t+=g;mx+=x.pts;return {x,o,p,g}});return {it,t,mx}};
+  const ms=[];for(let i=de;i<=ate;i++)ms.push(i);
+  const R=ms.map(i=>({i,...calc(rs,i)})),TOT=R.reduce((a,o)=>a+o.t,0),MX=R.reduce((a,o)=>a+o.mx,0);
+  const parcial=ate===D.mesAtual&&!D.atualNoHist;
+  const perTxt=de===ate?nomeM(de):nomeM(de).replace(' (parcial)','')+' a '+nomeM(ate);
+  let h=`<div class="fam placar tot"><div class="hd"><b>🏆 Campanha Anual 2026 · ${esc(perTxt)}</b><span class="st warn">estimativa</span></div>
+    <div class="pl"><div class="pct">${TOT}</div><div class="plt">pontos ${de===ate?'no mês':'somados no período'} (de ${MX} possíveis)${parcial?'<br><span>o mês atual ainda está aberto (parcial)</span>':''}</div></div>
+    <div class="bar big"><i style="width:${MX?TOT/MX*100:0}%;background:var(--pri)"></i></div>
+    <div class="fxt">Calculado pelos fechamentos com a régua do regulamento (100% = cheio · 90% = metade). É uma estimativa: o ranking oficial da empresa costuma dar mais pontos.</div></div>`;
+  if(de===ate){const o=R[0];
+    h+=o.it.map(({x,o:q,p,g})=>{if(p===null)return `<div class="fam placar sm"><div class="hd"><b>${x.nome}</b><span class="st nd">sem meta</span></div><div class="plt">${x.desc}</div></div>`;
+      const c=regua(p),f90=Math.max(0,.9*q.m-q.l),f100=Math.max(0,q.m-q.l);
+      const txt=p>=1?'Pontos cheios ✔':p>=.9?`Faltaram <b>${brl(f100)}</b> para os ${x.pts} pts`:`Faltaram <b>${brl(f90)}</b> para ${x.pts/2} pts (90%) e <b>${brl(f100)}</b> para ${x.pts} pts`;
+      return `<div class="fam placar"><div class="hd"><b>${x.nome}</b><span class="st ${c}">${SIM[c]} ${g} de ${x.pts} pts${x.extra?' extra':''}</span></div>
+      <div class="pl"><div class="pct" style="color:var(--${c})">${pc(p)}</div><div class="plt">${x.desc}<br><span>${brl(q.l)} de ${brl(q.m)}</span></div></div>
+      <div class="bar big"><i style="width:${Math.min(100,Math.max(0,p)*100)}%;background:var(--${c})"></i><u style="left:90%"></u></div><div class="fxt">${txt}</div></div>`}).join('')}
+  else{h+=`<div class="fam vendcard"><div class="hd"><b>📅 Mês a mês</b><span style="font-size:12.5px;color:var(--mut)">% de cada pilar e pontos</span></div>
+    <table class="vend"><tr><th>Mês</th><th>Potes</th><th>Fatiados</th><th>Iogurtes</th><th>Variável</th><th>Pontos</th></tr>
+    ${R.map(o=>`<tr><td>${esc(nomeM(o.i))}</td>${o.it.map(({x,p,g})=>p===null?'<td class="trc">—</td>':`<td><span class="pill ${regua(p)}" title="${esc(x.nome)}">${SIM[regua(p)]} ${pc(p)}</span><br><small>${g} pts</small></td>`).join('')}<td><b>${o.t}</b> <small>de ${o.mx}</small></td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td></td><td></td><td></td><td></td><td><b>${TOT}</b> <small>de ${MX}</small></td></tr></table></div>`}
+  // pontos por vendedor no período (gestão)
+  if(D.vends&&$('fVend').value===''){const m=new Map();
+    for(const r of rs){const a=m.get(r[VEND])||[];a.push(r);m.set(r[VEND],a)}
+    const vs=[...m].map(([v,rows])=>({v,pt:ms.reduce((a,i)=>a+calc(rows,i).t,0)})).filter(x=>!/^INATIVO/.test(D.vends[x.v])).sort((a,b)=>b.pt-a.pt||alfa(D.vends[a.v],D.vends[b.v]));
+    if(vs.length>1)h+=`<div class="fam vendcard"><div class="hd"><b>👥 Pontos por vendedor</b><span style="font-size:12.5px;color:var(--mut)">${esc(perTxt)} · toque no nome para filtrar</span></div>
+      <table class="vend"><tr><th>Vendedor</th><th>Pontos</th></tr>${vs.map(x=>`<tr data-v="${x.v}"><td>${esc(D.vends[x.v])}</td><td><b>${x.pt}</b></td></tr>`).join('')}</table></div>`}
+  return rs.length?h:'<div class="empty">Sem dados nesse filtro.</div>';
+}
 function campanha(){
+  const de=Math.min(PER.de,PER.ate),ate=Math.max(PER.de,PER.ate);
+  if(!(de===ate&&ate===D.mesAtual&&!D.atualNoHist)){ // meses anteriores: resultado pelos fechamentos
+    const el=$('vCp');el.innerHTML=perBox('cpp',de,ate)+campanhaHist(de,ate);perBind(el,'cpp');
+    el.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{$('fVend').value=x.dataset.v;atualizar();$('filtros').scrollIntoView({behavior:'smooth'})});return}
   const rs=filtradas(),liq=r=>r[VR]-r[DR]-r[TR]-r[TSAC];
   const pilDe=r=>{const c=D.cats[r[CAT]],s=D.skus[r[SKU]];return PILARES.filter(P=>P.f&&P.f(c,s)).map(P=>P.k)};
   const P={};PILARES.forEach(x=>P[x.k]={m:0,l:0,sk:new Map()});
@@ -758,7 +798,8 @@ function campanha(){
     <div class="bar big"><i style="width:${max?tot/max*100:0}%;background:var(--pri)"></i></div>
     <div class="fxt">Régua do regulamento por pilar: <b>100%</b> da meta = pontos cheios · <b>90%</b> = metade · abaixo de 90% = zero. Só conta o faturado (venda − devolução − troca).</div></div>`;
   const el=$('vCp');
-  el.innerHTML=rs.length?resumo+cards+pv+rankingBrasil():'<div class="empty">Sem dados nesse filtro.</div>';
+  el.innerHTML=perBox('cpp',de,ate)+(rs.length?resumo+cards+pv+rankingBrasil():'<div class="empty">Sem dados nesse filtro.</div>');
+  perBind(el,'cpp');
   el.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{$('fVend').value=x.dataset.v;atualizar();$('filtros').scrollIntoView({behavior:'smooth'})});
 }
 // ---- aba Valores (igual à aba FAT+VOL do Excel) ----

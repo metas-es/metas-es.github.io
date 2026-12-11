@@ -182,8 +182,13 @@ if HIST_DIR:
             if x['tr'] or x['tsac']:
                 hist.append(x)
             else:   # produtos sem troca: só a venda importa, somada por loja/categoria (arquivo menor)
-                k = (x['sup'], x['v'], x['rede'], x['lcod'], x['cat'], x['fam'])
-                o = com_troca.setdefault(k, dict(x, scod='', sku='(demais produtos)', vr=0.0, tr=0.0, tsac=0.0,
+                # iogurte: separa whey e natural/triplo zero (pilares da Campanha usam o nome do produto)
+                su = str(x.get('sku', '')).upper()
+                grp = ('(demais iogurtes WHEY)' if 'WHEY' in su else
+                       '(demais iogurtes NATURAL/TRIPLO ZERO)' if ('NATURAL' in su or 'TRIPLO ZERO' in su) else
+                       '(demais produtos)') if x['cat'] == 'IOGURTE' else '(demais produtos)'
+                k = (x['sup'], x['v'], x['rede'], x['lcod'], x['cat'], x['fam'], grp)
+                o = com_troca.setdefault(k, dict(x, scod='', sku=grp, vr=0.0, tr=0.0, tsac=0.0,
                                                  mr=0.0, dr=0.0, mk=0.0, vk=0.0, dk=0.0))
                 for c in ('vr', 'mr', 'dr', 'mk', 'vk', 'dk'):
                     o[c] += x[c]
