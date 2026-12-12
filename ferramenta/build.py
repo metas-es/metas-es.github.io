@@ -45,6 +45,9 @@ REGIONAL = 'REGIONAL ES'
 SUP = 'ALEX PORTES'                                   # linhas deste "vendedor" são CDs / carga fechada
 GERAL = ['ALEX PORTES', 'MARCELO FIALHO']             # acesso à regional inteira
 SUPS_ACESSO = ['BIANCA RICCI', 'LEONARDO JUNCA', 'MOYSES BADARO']  # cada um vê só a própria supervisão
+# supervisões de OUTRAS regionais com acesso próprio (só a supervisão dele; sem Campanha; sem histórico de meses).
+# Ficam separadas: não entram nos números, filtros nem conferência da Regional ES.
+SUPS_FORA = {'LUCIANO REIS': 'LUCIANO REIS (coordenador)'}   # MG 4 · coordenador de key account (pedido do Alex, 12/12/2026)
 ITER = 250000
 
 COLS = ['REGIONAL', 'SUPERVISÃO', 'VENDEDOR', 'REDE', 'CODIGO', 'LOJA', 'FAMILIA', 'CATEGORIA', 'SKU',
@@ -126,6 +129,7 @@ camp = {'sup': {}, 'vend': {}, 'reg': {}}   # nome -> pilar -> [meta R$, venda l
 reg_de = {'sup': {}, 'vend': {}}            # regional de cada supervisor/vendedor (pela maior meta)
 
 rows = []
+rows_fora = []   # linhas das SUPS_FORA (outras regionais)
 for r in it:
     if RANK_PATH:
         for _t, _c in (('sup', 'SUPERVISÃO'), ('vend', 'VENDEDOR')):
@@ -142,7 +146,8 @@ for r in it:
                     _a = camp[_t].setdefault(_n, {}).setdefault(_k, [0.0, 0.0])
                     _a[0] += _m
                     _a[1] += _l
-    if txt(r[ix['REGIONAL']], '') != REGIONAL:
+    _fora = txt(r[ix['REGIONAL']], '') != REGIONAL
+    if _fora and txt(r[ix['SUPERVISÃO']]) not in SUPS_FORA:
         continue
     g = lambda c: num(r[ix[c]])
     cx = [g('META CAIXA'), g('VENDA FAT CAIXA'), g('CARTEIRA - CX')]
@@ -154,8 +159,8 @@ for r in it:
     vend = txt(r[ix['VENDEDOR']])
     sku = str(r[ix['SKU']] or '')
     cod, _, nome = sku.partition('|')
-    rows.append(dict(
-        v=vend if vend != SUP else 'ALEX PORTES (CDs / carga fechada)',
+    (rows_fora if _fora else rows).append(dict(
+        v=vend if (vend != SUP or _fora) else 'ALEX PORTES (CDs / carga fechada)',
         sup=txt(r[ix['SUPERVISÃO']]), rede=txt(r[ix['REDE']]),
         lcod=cod_loja(r[ix['CODIGO']]), lnome=txt(r[ix['LOJA']]),
         cat=txt(r[ix['CATEGORIA']]), fam=txt(r[ix['FAMILIA']], 'OUTROS'),
@@ -199,12 +204,12 @@ ATUAL_NO_HIST = any(x['mes'] == MES_ATUAL for x in hist)
 # Lojas diferentes com o mesmo nome (códigos diferentes) NÃO podem ser somadas:
 # a loja é identificada pelo código; o nome ganha o código quando é repetido.
 nomes_por_cod = {}
-for x in rows + sorted(hist, key=lambda x: x['mes'], reverse=True):   # nome atual primeiro
+for x in rows + rows_fora + sorted(hist, key=lambda x: x['mes'], reverse=True):   # nome atual primeiro
     nomes_por_cod.setdefault(x['lcod'], x['lnome'])
 cods_por_nome = {}
 for c, n in nomes_por_cod.items():
     cods_por_nome.setdefault(n, set()).add(c)
-for x in rows + hist:
+for x in rows + rows_fora + hist:
     n = nomes_por_cod[x['lcod']]
     x['loja'] = f"{n} (cód. {x['lcod']})" if len(cods_por_nome[n]) > 1 else n
     x['skey'] = x['scod'] or x['sku']       # produto identificado pelo código
@@ -239,12 +244,13 @@ if POS_PATH:
             if 'ATUALIZADO' in str(x).upper() and j + 1 < len(r) and r[j + 1] != '':
                 _atual = r[j + 1]
     _atual = _atual.strftime('%d/%m/%Y') if hasattr(_atual, 'strftime') else str(_atual)
-    _rede_cod = {x['lcod']: x['rede'] for x in rows}
+    _rede_cod = {x['lcod']: x['rede'] for x in rows + rows_fora}
     _cli = []
     _pmes = lambda x: str(x).strip() not in ('', '0', '0.0')
     _inat = 0
     for r in _pl[_hi + 1:]:
-        if _lim(r[_ix['GerRegional']]) != REGIONAL or r[_ix['Cod.']] == '':
+        _xf = _lim(r[_ix['GerRegional']]) != REGIONAL
+        if (_xf and _lim(r[_ix['Supervisor']]) not in SUPS_FORA) or r[_ix['Cod.']] == '':
             continue
         # cliente ativo = comprou em pelo menos um dos meses da planilha (ex.: OUT, NOV, DEZ); inativo não entra (pedido do Alex)
         if not any(_pmes(r[_H.index(m)]) for m in _meses):
@@ -254,7 +260,7 @@ if POS_PATH:
         _cli.append(dict(cod=cod, nome=_lim(r[_ix['Nome Fantasia']]), cid=_lim(r[_ix['Cidade']]).title(),
                          rede=_rede_cod.get(cod) or _lim(r[_ix['Micro Região']]),
                          v=_vnome(r[_ix['Vendedor']]), sup=_lim(r[_ix['Supervisor']]),
-                         ok=1 if _pmes(r[_im]) else 0))
+                         ok=1 if _pmes(r[_im]) else 0, x=_xf))
     _pp = _wb.get_sheet_by_name('PROPOSTA META POR VENDEDOR').to_python()
     _hp = next((i for i, r in enumerate(_pp[:15]) if 'META' in [_lim(x) for x in r] and 'VENDEDOR' in [_lim(x) for x in r]), None)
     if _hp is None:
@@ -269,15 +275,16 @@ if POS_PATH:
         # linhas "Total": a planilha conta cliente distinto (o mesmo cliente com 2 vendedores conta 1 vez)
         if _lim(r[_jR]) == REGIONAL + ' Total':
             _treg = [int(float(r[_jM])), int(float(r[_jP] or 0))]
-        if _lim(r[_jR]) == REGIONAL and _lim(r[_jS]).endswith(' Total'):
+        if _lim(r[_jS]).endswith(' Total') and (_lim(r[_jR]) == REGIONAL or _lim(r[_jS])[:-6] in SUPS_FORA):
             _tsup[_lim(r[_jS])[:-6]] = [int(float(r[_jM])), int(float(r[_jP] or 0))]
-        if _lim(r[_jR]) != REGIONAL or not _lim(r[_jV]) or 'Total' in _lim(r[_jS]):
+        _xf = _lim(r[_jR]) != REGIONAL
+        if (_xf and _lim(r[_jS]) not in SUPS_FORA) or not _lim(r[_jV]) or 'Total' in _lim(r[_jS]):
             continue
-        _met.append(dict(v=_vnome(r[_jV]), sup=_lim(r[_jS]), meta=int(float(r[_jM])), pos=int(float(r[_jP] or 0))))
+        _met.append(dict(v=_vnome(r[_jV]), sup=_lim(r[_jS]), meta=int(float(r[_jM])), pos=int(float(r[_jP] or 0)), x=_xf))
     if not _met:
         sys.exit('ERRO: positivação: nenhuma meta da regional encontrada')
     POS = dict(at=_atual, mes=_meses[-1], meses=_meses, cli=_cli, met=_met, tsup=_tsup, treg=_treg)
-    _sem = sorted({x['v'] for x in _met} - {x['v'] for x in rows})
+    _sem = sorted({x['v'] for x in _met if not x['x']} - {x['v'] for x in rows})
     print(f'    positivação {POS["mes"]} (atualizada {_atual}): regional meta {_treg[0] if _treg else "?"} · '
           f'positivados {_treg[1] if _treg else "?"} · ' + ' · '.join(f'{k} {v[1]}/{v[0]}' for k, v in sorted(_tsup.items()))
           + f' · {len(_cli)} clientes ativos ({sum(c["ok"] for c in _cli)} positivados; {_inat} inativos fora)'
@@ -287,6 +294,8 @@ if POS_PATH:
 def pos_de(pred, totais=None):
     if not POS:
         return None
+    _pred = pred
+    pred = lambda x: _pred(x) and (not x['x'] or x['sup'] in SUPS_FORA and totais == x['sup'])   # outras regionais só no acesso delas
     # totais oficiais da planilha (cliente distinto): só para gestão — 'reg' = regional inteira, ou o nome do supervisor
     t = None
     if totais == 'reg':
@@ -389,6 +398,19 @@ for sp in SUPS_ACESSO:
     if RANK and sp in RANK_SUP:
         _ps['rank'] = RANK
     blobs[sp + ' (supervisor)'] = enc(_ps, pins[sp])
+
+for sp, acesso in SUPS_FORA.items():
+    _rf = [x for x in rows_fora if x['sup'] == sp]
+    if not _rf:
+        print(f'ATENÇÃO: {sp} (outra regional) não apareceu no relatório; acesso "{acesso}" não foi gerado')
+        continue
+    if sp not in pins:
+        pins[sp] = f"{secrets.randbelow(900000) + 100000}"
+        json.dump(pins, open(PINS_PATH, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print(f'ATENÇÃO: senha nova criada para {acesso}: {pins[sp]}')
+    blobs[acesso] = enc(pack(_rf, [], True, lambda p, sp=sp: p['sup'] == sp, sp), pins[sp])
+    _m = sum(x['val'][0] for x in _rf); _v = sum(x['val'][1] for x in _rf)
+    print(f'    {acesso}: {len({x["v"] for x in _rf})} vendedores · meta R$ {_m:,.0f} · venda R$ {_v:,.0f}')
 
 ddir = os.path.join(os.path.dirname(os.path.abspath(OUT)), 'dados')
 os.makedirs(ddir, exist_ok=True)
