@@ -198,18 +198,20 @@ if HIST_DIR:
                 for c in ('vr', 'mr', 'dr', 'mk', 'vk', 'dk'):
                     o[c] += x[c]
         hist.extend(com_troca.values())
+hist_fora = [x for x in hist if x['sup'] in SUPS_FORA]       # outras regionais: só no acesso delas
+hist = [x for x in hist if x['sup'] not in SUPS_FORA]
 MESES = sorted({x['mes'] for x in hist} | {MES_ATUAL})
 ATUAL_NO_HIST = any(x['mes'] == MES_ATUAL for x in hist)
 
 # Lojas diferentes com o mesmo nome (códigos diferentes) NÃO podem ser somadas:
 # a loja é identificada pelo código; o nome ganha o código quando é repetido.
 nomes_por_cod = {}
-for x in rows + rows_fora + sorted(hist, key=lambda x: x['mes'], reverse=True):   # nome atual primeiro
+for x in rows + rows_fora + sorted(hist + hist_fora, key=lambda x: x['mes'], reverse=True):   # nome atual primeiro
     nomes_por_cod.setdefault(x['lcod'], x['lnome'])
 cods_por_nome = {}
 for c, n in nomes_por_cod.items():
     cods_por_nome.setdefault(n, set()).add(c)
-for x in rows + rows_fora + hist:
+for x in rows + rows_fora + hist + hist_fora:
     n = nomes_por_cod[x['lcod']]
     x['loja'] = f"{n} (cód. {x['lcod']})" if len(cods_por_nome[n]) > 1 else n
     x['skey'] = x['scod'] or x['sku']       # produto identificado pelo código
@@ -408,7 +410,7 @@ for sp, acesso in SUPS_FORA.items():
         # não cria senha sozinho (trocaria a senha que a pessoa já recebeu): o acesso fica de fora até a senha estar no pins.json
         print(f'ATENÇÃO: {acesso} sem senha no pins.json — acesso NÃO gerado (acrescente "{sp}" com a senha da skill metas-es)')
         continue
-    blobs[acesso] = enc(pack(_rf, [], True, lambda p, sp=sp: p['sup'] == sp, sp), pins[sp])
+    blobs[acesso] = enc(pack(_rf, [x for x in hist_fora if x['sup'] == sp], True, lambda p, sp=sp: p['sup'] == sp, sp), pins[sp])
     _m = sum(x['val'][0] for x in _rf); _v = sum(x['val'][1] for x in _rf)
     print(f'    {acesso}: {len({x["v"] for x in _rf})} vendedores · meta R$ {_m:,.0f} · venda R$ {_v:,.0f}')
 

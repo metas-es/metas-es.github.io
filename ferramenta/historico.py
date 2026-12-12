@@ -13,6 +13,8 @@ if len(sys.argv) != 4 or not re.fullmatch(r'\d{4}-\d{2}', sys.argv[2]):
     sys.exit(__doc__)
 SRC, MES, OUT = sys.argv[1:4]
 REGIONAL = 'REGIONAL ES'
+# supervisões de outras regionais que têm acesso no painel (mesma lista SUPS_FORA do build.py)
+SUPS_FORA = {'LUCIANO REIS'}   # MG 4 · desde 12/12/2026
 COLS = ['REGIONAL', 'SUPERVISÃO', 'VENDEDOR', 'REDE', 'CODIGO', 'LOJA', 'FAMILIA', 'CATEGORIA',
         'VENDA R$', 'TROCA R$', 'TROCA SAC R$', 'META R$', 'DEV R$', 'DEV SAC R$',
         'META KG', 'VENDA KG', 'DEV KG', 'DEV SAC KG', 'TROCA KG', 'TROCA SAC KG']   # SKU é opcional (o fechamento de julho veio sem produto)
@@ -49,7 +51,7 @@ def cod_loja(v):
 
 agg = {}
 for r in rows[1:]:
-    if txt(r[ix['REGIONAL']], '') != REGIONAL:
+    if txt(r[ix['REGIONAL']], '') != REGIONAL and txt(r[ix['SUPERVISÃO']]) not in SUPS_FORA:
         continue
     g = lambda c: num(r[ix[c]])
     # venda R$, troca R$, troca SAC R$, meta R$, devolução R$ (com SAC), meta KG, venda KG, dev+troca KG (com SAC)
