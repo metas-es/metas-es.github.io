@@ -405,9 +405,9 @@ for sp, acesso in SUPS_FORA.items():
         print(f'ATENÇÃO: {sp} (outra regional) não apareceu no relatório; acesso "{acesso}" não foi gerado')
         continue
     if sp not in pins:
-        pins[sp] = f"{secrets.randbelow(900000) + 100000}"
-        json.dump(pins, open(PINS_PATH, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-        print(f'ATENÇÃO: senha nova criada para {acesso}: {pins[sp]}')
+        # não cria senha sozinho (trocaria a senha que a pessoa já recebeu): o acesso fica de fora até a senha estar no pins.json
+        print(f'ATENÇÃO: {acesso} sem senha no pins.json — acesso NÃO gerado (acrescente "{sp}" com a senha da skill metas-es)')
+        continue
     blobs[acesso] = enc(pack(_rf, [], True, lambda p, sp=sp: p['sup'] == sp, sp), pins[sp])
     _m = sum(x['val'][0] for x in _rf); _v = sum(x['val'][1] for x in _rf)
     print(f'    {acesso}: {len({x["v"] for x in _rf})} vendedores · meta R$ {_m:,.0f} · venda R$ {_v:,.0f}')
